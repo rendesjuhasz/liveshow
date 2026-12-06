@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { apiFetch } from "@/api/http";
 import { contactLeakWarning } from "@/lib/contact-leak";
 import ContactLeakHint from "@/components/ContactLeakHint";
 import ReportButton from "@/components/ReportButton";
+import LocaleLink from "@/components/LocaleLink";
+import { viewerLoginHref } from "@/lib/auth-return";
 import { useT } from "@/lib/i18n/I18nProvider";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -15,8 +18,9 @@ const STATUS_LABEL: Record<string, string> = {
 
 export default function ReviewForm({ showId }: { showId: string }) {
     const { t } = useT();
+    const pathname = usePathname();
     const [data, setData] = useState<any>(null);
-    const [rating, setRating] = useState(5);
+    const [rating, setRating] = useState(0);
     const [comment, setComment] = useState("");
     const [note, setNote] = useState("");
     const [saving, setSaving] = useState(false);
@@ -52,11 +56,11 @@ export default function ReviewForm({ showId }: { showId: string }) {
                     onSubmit={async (e) => {
                         e.preventDefault();
                         setNote("");
-                        const leak = contactLeakWarning(comment);
-                        if (leak) {
-                            setNote(leak);
+                        if (rating < 1) {
+                            setNote(t("review.pickStars"));
                             return;
                         }
+                        if (contactLeakWarning(comment)) return;
                         setSaving(true);
                         try {
                             await apiFetch("/reviews", {
@@ -94,10 +98,11 @@ export default function ReviewForm({ showId }: { showId: string }) {
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
                     />
+                    <p className="text-xs text-neutral-500">{t("review.cost")}</p>
                     <ContactLeakHint warning={contactLeakWarning(comment)} />
                     <button
                         type="submit"
-                        disabled={saving}
+                        disabled={saving || rating < 1}
                         className="bg-yellow-500 text-black font-bold p-2 rounded disabled:opacity-60"
                     >
                         {saving ? "Küldés..." : "Értékelés küldése"}
@@ -107,13 +112,17 @@ export default function ReviewForm({ showId }: { showId: string }) {
             )}
             {!data?.canReview && !data?.mine && (
                 <p className="text-sm text-neutral-500 mb-4">
-                    {!data
-                        ? t("common.loading")
-                        : data.needsTicket
-                          ? "Értékeléshez 1 felhasználható jegy kell a jegycsomagból. Az első küldéskor levonódik."
-                          : data.ended === false
-                            ? t("review.ended")
-                            : t("review.login")}
+                    {!data ? (
+                        t("common.loading")
+                    ) : data.needsTicket ? (
+                        t("review.needTicket")
+                    ) : data.ended === false ? (
+                        t("review.ended")
+                    ) : (
+                        <LocaleLink href={viewerLoginHref(pathname || "/")} className="text-accent">
+                            {t("review.login")}
+                        </LocaleLink>
+                    )}
                 </p>
             )}
             <ul className="space-y-2">

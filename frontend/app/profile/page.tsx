@@ -190,12 +190,13 @@ type MyTicket = {
 
 export default function ProfilePage() {
     const { user, ready, logout, refreshUser } = useAuth();
-    const { t } = useT();
+    const { t, formatMoney } = useT();
     const [name, setName] = useState("");
     const [nameMessage, setNameMessage] = useState("");
     const [nameError, setNameError] = useState("");
-    const [balance, setBalance] = useState(0);
+    const [balance, setBalance] = useState<number | null>(null);
     const [giftBalance, setGiftBalance] = useState(0);
+    const [heldCount, setHeldCount] = useState(0);
     const [tickets, setTickets] = useState<MyTicket[]>([]);
     const [lots, setLots] = useState<any[]>([]);
     const [ticketsError, setTicketsError] = useState("");
@@ -221,6 +222,7 @@ export default function ProfilePage() {
         const gift = Number.isFinite(fromApi) ? Math.max(fromApi, fromLots) : fromLots;
         setBalance(total);
         setGiftBalance(gift);
+        setHeldCount(Math.max(0, Number(d?.heldCount) || 0));
     };
 
     useEffect(() => {
@@ -230,7 +232,7 @@ export default function ProfilePage() {
 
     useEffect(() => {
         if (!ready || !user) return;
-        setName(displayName(user));
+        setName(user.name || "");
         setTicketsLoading(true);
         apiFetch("/tickets/my")
             .then((data) => {
@@ -273,19 +275,19 @@ export default function ProfilePage() {
     if (!user) {
         return (
             <div className="px-6 py-24 text-center">
-                <p className="mb-4 text-zinc-300">Nincs bejelentkezve.</p>
+                <p className="mb-4 text-zinc-300">{t("profile.signIn")}</p>
                 <Button asChild variant="gold">
-                    <Link href="/login">Belépés</Link>
+                    <Link href="/login">{t("profile.signInAction")}</Link>
                 </Button>
             </div>
         );
     }
 
     const tabs: { id: Tab; label: string }[] = [
-        { id: "purchases", label: "Vásárlásaim" },
-        { id: "private", label: "Privát streamek" },
-        { id: "favorites", label: "Kedvenceim" },
-        { id: "watched", label: "Megtekintett" },
+        { id: "purchases", label: t("profile.tabPurchases") },
+        { id: "private", label: t("profile.tabPrivate") },
+        { id: "favorites", label: t("profile.tabFavorites") },
+        { id: "watched", label: t("profile.tabWatched") },
     ];
 
     return (
@@ -331,9 +333,9 @@ export default function ProfilePage() {
                             body: JSON.stringify({ name }),
                         });
                         await refreshUser();
-                        setNameMessage("A név mentve.");
+                        setNameMessage(t("profile.nameSaved"));
                     } catch (err: any) {
-                        setNameError(err.message || "A név mentése nem sikerült.");
+                        setNameError(err.message || t("profile.nameFailed"));
                     }
                 }}
             >
@@ -347,7 +349,7 @@ export default function ProfilePage() {
                     />
                 </label>
                 <Button type="submit" variant="gold">
-                    Név mentése
+                    {t("profile.saveName")}
                 </Button>
                 {nameMessage && <p className="text-sm text-green-400">{nameMessage}</p>}
                 {nameError && <p className="text-sm text-red-400">{nameError}</p>}
@@ -382,11 +384,18 @@ export default function ProfilePage() {
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="rounded-2xl border border-white/10 bg-zinc-950 p-5">
                             <p className="text-sm text-zinc-400">{t("tickets.balance")}</p>
-                            <p className="text-3xl font-extrabold">{Math.max(0, balance - giftBalance)} db</p>
+                            <p className="text-3xl font-extrabold">
+                                {balance == null ? "…" : `${Math.max(0, balance - giftBalance)} ${t("tickets.unit")}`}
+                            </p>
+                            {heldCount > 0 ? (
+                                <p className="mt-2 text-sm text-zinc-400">{t("tickets.held").replace("{n}", String(heldCount))}</p>
+                            ) : null}
                         </div>
                         <div className="rounded-2xl border border-white/10 bg-zinc-950 p-5">
                             <p className="text-sm text-zinc-400">{t("tickets.gift")}</p>
-                            <p className="text-3xl font-extrabold">{giftBalance} db</p>
+                            <p className="text-3xl font-extrabold">
+                                {balance == null ? "…" : `${giftBalance} ${t("tickets.unit")}`}
+                            </p>
                         </div>
                     </div>
                     <TicketPackShop
@@ -405,8 +414,9 @@ export default function ProfilePage() {
                                 return (
                                     <li key={lot.id} className="rounded-xl border border-white/10 px-4 py-3">
                                         {isGift ? `${t("tickets.gift")} · ` : ""}
-                                        {lot.groupName} · {lot.remainingCount}/{lot.ticketCount} jegy ·{" "}
-                                        {lot.unitValue} Ft/jegy · {lot.status}
+                                        {lot.groupName} · {lot.remainingCount}/{lot.ticketCount} {t("tickets.unit")} ·{" "}
+                                        {formatMoney(Number(lot.unitValue) || 0)}/{t("tickets.unit")} ·{" "}
+                                        {String(lot.status) === "paid" ? t("tickets.paid") : lot.status}
                                         {lot.source === "referral" ? " · ajánló jutalom" : ""}
                                     </li>
                                 );

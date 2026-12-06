@@ -317,8 +317,29 @@ export function AuthProvider({
 
     const logout = useCallback(() => {
         sessionEpoch.current += 1;
+        try {
+            window.localStorage.setItem("liveshow:logout", String(Date.now()));
+        } catch {
+            /* ignore */
+        }
         void apiFetch("/auth/logout", { method: "POST", skipRefresh: true }).catch(() => undefined);
         applySession(false, null);
+    }, [applySession]);
+
+    useEffect(() => {
+        const drop = () => {
+            sessionEpoch.current += 1;
+            applySession(false, null);
+        };
+        const onStorage = (event: StorageEvent) => {
+            if (event.key === "liveshow:logout") drop();
+        };
+        window.addEventListener("storage", onStorage);
+        window.addEventListener("liveshow-session-lost", drop);
+        return () => {
+            window.removeEventListener("storage", onStorage);
+            window.removeEventListener("liveshow-session-lost", drop);
+        };
     }, [applySession]);
 
     const status: AuthStatus = !ready ? "loading" : user ? "authenticated" : "guest";

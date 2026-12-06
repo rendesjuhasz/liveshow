@@ -138,6 +138,12 @@ export class TicketGroupsService implements OnModuleInit {
         `;
         const balance = Number(rows[0]?.balance) || 0;
         const giftBalance = Number(rows[0]?.giftBalance) || 0;
+        const heldRows = await this.prisma.$queryRaw<{ n: number }[]>`
+            SELECT COALESCE(SUM("ticketsSpent"), 0)::int AS n
+            FROM "TicketSpend"
+            WHERE "viewerUserId" = ${userId} AND reason = 'question_hold'
+        `.catch(() => [{ n: 0 }]);
+        const heldCount = Number(heldRows[0]?.n) || 0;
         const purchasedBalance = Math.max(0, balance - giftBalance);
         const show = String(showId || "").trim();
         const giftSpendsThisShow = show ? await this.giftSpendsForShow(userId, show) : 0;
@@ -147,6 +153,7 @@ export class TicketGroupsService implements OnModuleInit {
         return {
             balance,
             giftBalance,
+            heldCount,
             purchasedBalance,
             giftSpendsThisShow,
             giftSpendsRemaining,

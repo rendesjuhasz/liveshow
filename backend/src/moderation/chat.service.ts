@@ -32,7 +32,7 @@ export class ChatService {
         try {
             return await this.prisma.$queryRaw<any[]>`
                 SELECT c.id, c.text, c."createdAt", c.status,
-                       COALESCE(NULLIF(u.username, ''), 'Néző') AS author
+                       COALESCE(NULLIF(BTRIM(u.name), ''), NULLIF(BTRIM(u.username), ''), 'Néző') AS author
                 FROM "ChatMessage" c
                 JOIN "User" u ON u.id = c."userId"
                 WHERE c."showId" = ${id}
@@ -63,9 +63,9 @@ export class ChatService {
 
         const authorRow = await this.prisma.user.findUnique({
             where: { id: userId },
-            select: { username: true },
+            select: { username: true, name: true },
         });
-        const author = String(authorRow?.username || "").trim();
+        const author = String(authorRow?.name || authorRow?.username || "").trim();
         if (!author) {
             throw new ForbiddenException(USERNAME_REQUIRED_MESSAGE);
         }
@@ -140,7 +140,7 @@ export class ChatService {
         return this.prisma.$queryRaw<any[]>`
             SELECT c.id, c.text, c.status, c."filterReason", c."createdAt",
                    u.email AS "userEmail",
-                   COALESCE(NULLIF(u.username, ''), 'Néző') AS author
+                   COALESCE(NULLIF(BTRIM(u.name), ''), NULLIF(BTRIM(u.username), ''), 'Néző') AS author
             FROM "ChatMessage" c
             JOIN "User" u ON u.id = c."userId"
             WHERE c."showId" = ${id}

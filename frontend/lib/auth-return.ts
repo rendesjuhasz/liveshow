@@ -6,8 +6,6 @@ function isPrivateAppPath(path: string) {
         path === "/register" ||
         path === "/streamer-login" ||
         path === "/streamer-register" ||
-        path.startsWith("/streamer") ||
-        path.startsWith("/admin") ||
         path.startsWith("/forgot-password") ||
         path.startsWith("/reset-password")
     );

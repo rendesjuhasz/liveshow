@@ -18,6 +18,7 @@ export default function StreamerPrivateApplyPage() {
     const [price, setPrice] = useState("");
     const [slots, setSlots] = useState(["", ""]);
     const [error, setError] = useState("");
+    const [sent, setSent] = useState(false);
     const [busy, setBusy] = useState(false);
 
     useEffect(() => {
@@ -27,6 +28,7 @@ export default function StreamerPrivateApplyPage() {
                 setRow(d);
                 const mine = (d.offers || [])[0];
                 if (mine) {
+                    setSent(true);
                     setPlan(mine.plan || "");
                     setPrice(String(mine.price || ""));
                     setSlots((mine.proposedStarts || []).map((s: string) => s.slice(0, 16)).concat(["", ""]).slice(0, 3));
@@ -40,10 +42,7 @@ export default function StreamerPrivateApplyPage() {
         e.preventDefault();
         setError("");
         const leak = contactLeakWarning(plan);
-        if (leak) {
-            setError(leak);
-            return;
-        }
+        if (leak || sent) return;
         setBusy(true);
         try {
             await apiFetch(`/streamer/private-requests/${id}/apply`, {
@@ -56,6 +55,7 @@ export default function StreamerPrivateApplyPage() {
             });
             const next = await apiFetch(`/streamer/private-requests/${id}`);
             setRow(next);
+            setSent(true);
         } catch (err: any) {
             setError(err.message || "A jelentkezés sikertelen.");
         } finally {
@@ -81,9 +81,10 @@ export default function StreamerPrivateApplyPage() {
                 </p>
             )}
             <form onSubmit={submit} className="max-w-xl grid gap-4 rounded-2xl bg-neutral-900 p-5">
-                <label className="grid gap-2 text-sm">
+                <label className="grid gap-2 text-sm" htmlFor="offer-plan">
                     Hogyan valósítanád meg a műsort?
                     <textarea
+                        id="offer-plan"
                         className="min-h-28 rounded-xl border border-white/10 bg-black p-3 text-base"
                         value={plan}
                         onChange={(e) => setPlan(e.target.value)}
@@ -92,9 +93,10 @@ export default function StreamerPrivateApplyPage() {
                     />
                 </label>
                 <ContactLeakHint warning={contactLeakWarning(plan)} />
-                <label className="grid gap-2 text-sm">
+                <label className="grid gap-2 text-sm" htmlFor="offer-price">
                     Ajánlott ár (Ft)
                     <input
+                        id="offer-price"
                         className="h-11 rounded-xl border border-white/10 bg-black px-3 text-base"
                         type="number"
                         min={band?.minPrice || 0}
@@ -105,9 +107,10 @@ export default function StreamerPrivateApplyPage() {
                     />
                 </label>
                 {slots.map((slot, idx) => (
-                    <label key={idx} className="grid gap-2 text-sm">
+                    <label key={idx} className="grid gap-2 text-sm" htmlFor={`offer-slot-${idx}`}>
                         Lehetséges kezdés {idx + 1}
                         <input
+                            id={`offer-slot-${idx}`}
                             className="h-11 rounded-xl border border-white/10 bg-black px-3 text-base"
                             type="datetime-local"
                             value={slot}
@@ -118,9 +121,10 @@ export default function StreamerPrivateApplyPage() {
                         />
                     </label>
                 ))}
+                {sent && <p className="text-sm text-emerald-400">Elküldve</p>}
                 {error && <p className="text-red-400">{error}</p>}
-                <Button type="submit" variant="gold" disabled={busy}>
-                    {busy ? "Küldés..." : "Ajánlat elküldése"}
+                <Button type="submit" variant="gold" disabled={busy || sent}>
+                    {busy ? "Küldés..." : sent ? "Elküldve" : "Ajánlat elküldése"}
                 </Button>
             </form>
         </StreamerShell>

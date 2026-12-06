@@ -176,18 +176,13 @@ export default function StreamerLivePage() {
                 >
                     {needsHttps ? (
                         <p className="rounded-xl bg-amber-500/15 px-4 py-3 text-sm text-amber-200">
-                            Ezen a címen a böngésző nem engedélyezi a kamerát. Telefonon a HTTPS
-                            Cloudflare-címet nyisd (…trycloudflare.com/streamer/live).
+                            Ezen a címen a böngésző nem engedélyezi a kamerát. Nyisd meg az oldalt
+                            HTTPS-en, a streamtest.hu címen.
                         </p>
                     ) : (
                         <p className="text-sm text-neutral-400">
                             Először futtasd az adás előtti ellenőrzést, aztán a zöld gombbal indíts.
                             Chrome vagy Safari kell, ne Facebook/Instagram ablak.
-                            Ha új trycloudflare címet kaptál, előbb itt lépj be újra:{" "}
-                            <Link href="/streamer-login" className="text-accent underline">
-                                Tartalomkészítő belépés
-                            </Link>
-                            .
                         </p>
                     )}
                     <StreamerPreflight
@@ -229,9 +224,8 @@ export default function StreamerLivePage() {
                     </label>
                     {selected?.live && !cameraStream ? (
                         <p className="rounded-xl bg-emerald-950/60 p-3 text-sm text-emerald-200">
-                            A műsor élőnek van jelölve, de a telefon kamerája nincs csatlakozva.
+                            A műsor élőnek van jelölve, de a kamera nincs csatlakozva.
                             Nyomd a gombot, engedélyezd a kamerát, és hagyd nyitva ezt a fület.
-                            A nézői gép legyen ugyanazon a Wi‑Fin, Élő menü.
                         </p>
                     ) : null}
                     {!streamId ? (

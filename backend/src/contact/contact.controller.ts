@@ -10,7 +10,7 @@ import { assertRateLimit, clientKey } from "../security/rate-limit";
 export class ContactController {
     constructor(private readonly contact: ContactService) {}
 
-    @Post("api/contact")
+    @Post("contact")
     async submit(
         @Req() req: { ip?: string; headers?: Record<string, unknown>; socket?: { remoteAddress?: string } },
         @Body() body: ContactDto,

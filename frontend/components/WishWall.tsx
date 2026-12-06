@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { viewerLoginHref } from "@/lib/auth-return";
 import { apiFetch, asList } from "@/api/http";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -76,6 +78,7 @@ export function WishStatusLine({ wish }: { wish: WishItem }) {
 export default function WishWall() {
     const { user, ready } = useAuth();
     const { t, formatDateTime } = useT();
+    const pathname = usePathname();
     const [items, setItems] = useState<WishItem[]>([]);
     const [privateRows, setPrivateRows] = useState<any[]>([]);
     const [text, setText] = useState("");
@@ -165,10 +168,7 @@ export default function WishWall() {
         setOkMessage("");
         const leak =
             visibility === "private" ? contactLeakWarning(topic, details) : contactLeakWarning(text);
-        if (leak) {
-            setError(leak);
-            return;
-        }
+        if (leak) return;
         setBusy(true);
         try {
             if (visibility === "private") {
@@ -263,9 +263,10 @@ export default function WishWall() {
                 <form onSubmit={submit} className="mb-8 rounded-2xl border border-white/10 bg-zinc-950 p-5">
                     {visibility === "private" ? (
                         <div className="grid gap-4">
-                            <label className="grid gap-2 text-sm">
+                            <label className="grid gap-2 text-sm" htmlFor="wish-topic">
                                 Milyen témában szeretnél privát műsort?
                                 <input
+                                    id="wish-topic"
                                     className="h-11 rounded-xl border border-white/10 bg-black px-3 text-base"
                                     value={topic}
                                     onChange={(e) => setTopic(e.target.value)}
@@ -273,9 +274,10 @@ export default function WishWall() {
                                     minLength={3}
                                 />
                             </label>
-                            <label className="grid gap-2 text-sm">
+                            <label className="grid gap-2 text-sm" htmlFor="wish-details">
                                 A műsor részletei
                                 <textarea
+                                    id="wish-details"
                                     className="min-h-24 rounded-xl border border-white/10 bg-black p-3 text-base"
                                     value={details}
                                     onChange={(e) => setDetails(e.target.value)}
@@ -283,9 +285,10 @@ export default function WishWall() {
                                     minLength={8}
                                 />
                             </label>
-                            <label className="grid gap-2 text-sm">
+                            <label className="grid gap-2 text-sm" htmlFor="wish-deadline">
                                 Milyen határidőn belül?
                                 <select
+                                    id="wish-deadline"
                                     className="h-11 rounded-xl border border-white/10 bg-black px-3 text-base"
                                     value={deadlineHours}
                                     onChange={(e) => setDeadlineHours(Number(e.target.value))}
@@ -299,9 +302,10 @@ export default function WishWall() {
                             <p className="text-xs text-zinc-500">{notice}</p>
                         </div>
                     ) : (
-                        <label className="grid gap-2 text-sm">
+                        <label className="grid gap-2 text-sm" htmlFor="wish-text">
                             {t("wish.prompt")}
                             <textarea
+                                id="wish-text"
                                 className="min-h-24 rounded-xl border border-white/10 bg-black p-3 text-base"
                                 placeholder={t("wish.placeholder")}
                                 value={text}
@@ -330,7 +334,7 @@ export default function WishWall() {
             ) : (
                 <p className="mb-8 text-sm text-zinc-400">
                     {t("wish.login")}{" "}
-                    <Link href="/login" className="text-accent hover:underline">
+                    <Link href={viewerLoginHref(pathname || "/")} className="text-accent hover:underline">
                         {t("wish.loginAction")}
                     </Link>
                     .

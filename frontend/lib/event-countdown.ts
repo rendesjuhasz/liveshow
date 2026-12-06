@@ -7,6 +7,8 @@ const DAY = 24 * HOUR;
 
 export type EventCountdown = {
     label: string;
+    key: string;
+    n?: number;
     live: boolean;
     tickMs: number;
 };
@@ -26,16 +28,16 @@ export function getEventCountdown(
     timeZone = detectBrowserTimeZone(),
 ): EventCountdown | null {
     if (item.ended || item.scheduleStatus === "ended") {
-        return { label: "Ended", live: false, tickMs: 0 };
+        return { label: "Ended", key: "media.endedShow", live: false, tickMs: 0 };
     }
     if (item.scheduleStatus === "missed") {
-        return { label: "Missed", live: false, tickMs: 0 };
+        return { label: "Missed", key: "media.missed", live: false, tickMs: 0 };
     }
     if (item.live || item.scheduleStatus === "live") {
-        return { label: "Live now", live: true, tickMs: 0 };
+        return { label: "Live now", key: "media.liveNow", live: true, tickMs: 0 };
     }
     if (item.scheduleStatus === "delayed") {
-        return { label: "Delayed", live: false, tickMs: MINUTE };
+        return { label: "Delayed", key: "media.delayed", live: false, tickMs: MINUTE };
     }
     const startIso = item.startAtUtc || item.startTime;
     if (!startIso) return null;
@@ -44,7 +46,7 @@ export function getEventCountdown(
 
     const remaining = start - now;
     if (remaining <= 0) {
-        return { label: "Delayed", live: false, tickMs: MINUTE };
+        return { label: "Delayed", key: "media.delayed", live: false, tickMs: MINUTE };
     }
 
     const today = ymdInTimeZone(new Date(now), timeZone);
@@ -54,18 +56,20 @@ export function getEventCountdown(
         const todayStart = Date.parse(zonedNoon(today, timeZone));
         const eventDay = Date.parse(zonedNoon(startDay, timeZone));
         if (eventDay - todayStart === DAY || startDay === tomorrow) {
-            return { label: "Starts tomorrow", live: false, tickMs: MINUTE };
+            return { label: "Starts tomorrow", key: "media.startsTomorrow", live: false, tickMs: MINUTE };
         }
     }
 
     if (remaining >= DAY) {
         const days = Math.floor(remaining / DAY);
-        return { label: `Starts in ${days} day${days === 1 ? "" : "s"}`, live: false, tickMs: MINUTE };
+        return { label: `Starts in ${days} day${days === 1 ? "" : "s"}`, key: "media.startsDays", n: days, live: false, tickMs: MINUTE };
     }
     if (remaining >= HOUR) {
         const hours = Math.floor(remaining / HOUR);
         return {
             label: `Starts in ${hours} hour${hours === 1 ? "" : "s"}`,
+            key: "media.startsHours",
+            n: hours,
             live: false,
             tickMs: MINUTE,
         };
@@ -74,12 +78,14 @@ export function getEventCountdown(
         const minutes = Math.floor(remaining / MINUTE);
         return {
             label: `Starts in ${minutes} min`,
+            key: "media.startsMinutes",
+            n: minutes,
             live: false,
             tickMs: remaining < 2 * MINUTE ? SECOND : MINUTE,
         };
     }
     const seconds = Math.max(1, Math.floor(remaining / SECOND));
-    return { label: `Starts in ${seconds}s`, live: false, tickMs: SECOND };
+    return { label: `Starts in ${seconds}s`, key: "media.startsSeconds", n: seconds, live: false, tickMs: SECOND };
 }
 
 function zonedNoon(ymd: string, timeZone: string) {

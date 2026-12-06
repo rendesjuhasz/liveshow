@@ -157,6 +157,11 @@ function isGenericHttpFailureLabel(text: string) {
     return false;
 }
 
+function notifySessionLost() {
+    if (typeof window === "undefined") return;
+    window.dispatchEvent(new Event("liveshow-session-lost"));
+}
+
 function throwIfNotOk(response: Response, data: any) {
     if (response.ok) return;
     const raw = data?.message ?? data?.error;
@@ -164,9 +169,11 @@ function throwIfNotOk(response: Response, data: any) {
         ? raw.map((item) => String(item || "").trim()).filter(Boolean).join(" ")
         : String(raw || "").trim();
     const locale = requestLocale();
-    const shown = isGenericHttpFailureLabel(joined)
-        ? translate("common.error", locale)
-        : joined || `API error: ${response.status}`;
+    const shown = /^unauthorized$/i.test(joined)
+        ? translate("auth.relogin", locale)
+        : isGenericHttpFailureLabel(joined)
+          ? translate("common.error", locale)
+          : joined || `API error: ${response.status}`;
     const fields =
         data?.fields && typeof data.fields === "object" && !Array.isArray(data.fields)
             ? (data.fields as Record<string, string>)
@@ -221,6 +228,7 @@ export async function apiFetch(path: string, options: RequestInit & Extra = {}) 
     if (response.status === 401 && !skipRefresh && !path.includes("/auth/refresh")) {
         const ok = await tryRefresh();
         if (ok) return apiFetch(path, { ...options, skipRefresh: true });
+        if (!path.includes("/auth/login")) notifySessionLost();
     }
 
     const data = await parseJson(response);

@@ -10,6 +10,8 @@ import { Server, Socket } from "socket.io";
 import { liveIoGatewayOptions } from "../auth/live-io";
 import { WsAuthService, type WsUser } from "../auth/ws-auth.service";
 import { TicketsService } from "../tickets/tickets.service";
+import { TicketGroupsService } from "../tickets/ticket-groups.service";
+import { endLiveShow } from "../shows/stale-live";
 import { PrismaService } from "../prisma/prisma.service";
 import { isAdminRole } from "../auth/roles";
 import { LivePreviewService } from "./live-preview.service";
@@ -34,6 +36,7 @@ export class WebrtcGateway implements OnGatewayConnection, OnGatewayDisconnect, 
         private readonly prisma: PrismaService,
         private readonly preview: LivePreviewService,
         private readonly videoSession: LiveVideoSessionService,
+        private readonly ticketGroups: TicketGroupsService,
     ) {}
 
     onModuleDestroy() {
@@ -90,14 +93,27 @@ export class WebrtcGateway implements OnGatewayConnection, OnGatewayDisconnect, 
         this.publisherGrace.set(
             showId,
             setTimeout(() => {
-                this.publisherGrace.delete(showId);
-                if (this.publishers.has(showId)) return;
-                this.reactions.clear(showId);
-                this.videoSession.clear(showId);
-                this.server.to(`view:${showId}`).emit("live:ended");
-                this.log.warn(`Publisher gone (${showId}); viewers notified`);
+                void this.finishPublisherGone(showId);
             }, WebrtcGateway.PUBLISHER_GRACE_MS),
         );
+    }
+
+    private async finishPublisherGone(showId: string) {
+        this.publisherGrace.delete(showId);
+        if (this.publishers.has(showId)) return;
+        this.reactions.clear(showId);
+        this.videoSession.clear(showId);
+        try {
+            const questionIds = await endLiveShow(this.prisma, showId);
+            if (questionIds.length) {
+                await this.ticketGroups.releaseQuestionHold({ questionIds }).catch(() => undefined);
+            }
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : String(err);
+            this.log.warn(`Could not clear live flag (${showId}): ${message}`);
+        }
+        this.server?.to(`view:${showId}`).emit("live:ended");
+        this.log.warn(`Publisher gone (${showId}); viewers notified`);
     }
 
     private async userOf(client: Socket): Promise<WsUser> {

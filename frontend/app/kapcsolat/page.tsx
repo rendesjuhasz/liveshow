@@ -18,7 +18,7 @@ export default function ContactPage() {
         setError("");
         setSending(true);
         try {
-            await apiFetch("/api/contact", {
+            await apiFetch("/contact", {
                 method: "POST",
                 body: JSON.stringify({ name, email, message }),
             });
@@ -50,9 +50,10 @@ export default function ContactPage() {
                     </div>
                 ) : (
                     <form onSubmit={submit} className="grid gap-4 bg-neutral-900 p-6 rounded-2xl">
-                        <label className="grid gap-1">
+                        <label className="grid gap-1" htmlFor="contact-name">
                             <span>Név</span>
                             <input
+                                id="contact-name"
                                 className="h-11 rounded-xl border border-white/10 bg-black px-3"
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
@@ -60,9 +61,10 @@ export default function ContactPage() {
                                 minLength={2}
                             />
                         </label>
-                        <label className="grid gap-1">
+                        <label className="grid gap-1" htmlFor="contact-email">
                             <span>Email cím</span>
                             <input
+                                id="contact-email"
                                 className="h-11 rounded-xl border border-white/10 bg-black px-3"
                                 type="email"
                                 value={email}
@@ -70,9 +72,10 @@ export default function ContactPage() {
                                 required
                             />
                         </label>
-                        <label className="grid gap-1">
+                        <label className="grid gap-1" htmlFor="contact-message">
                             <span>Üzenet</span>
                             <textarea
+                                id="contact-message"
                                 className="min-h-40 rounded-xl border border-white/10 bg-black p-3"
                                 value={message}
                                 onChange={(e) => setMessage(e.target.value)}

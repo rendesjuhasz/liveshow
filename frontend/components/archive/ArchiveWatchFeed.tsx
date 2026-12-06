@@ -58,7 +58,7 @@ export default function ArchiveWatchFeed({ initialId }: { initialId: string }) {
         for (let i = Math.max(0, index - 2); i <= Math.min(ids.length - 1, index + 2); i += 1) {
             const id = ids[i];
             const row = listed[id];
-            void warmArchivePlayback(id, row?.streamId, row?.publicPath);
+            void warmArchivePlayback(id, row?.streamId, row?.publicPath).catch(() => undefined);
         }
     }, [ids, index, listed]);
 

@@ -17,7 +17,8 @@ export default function StreamerArea({ children }: { children: React.ReactNode }
         }
         if (gate.reason !== "anon") return;
         if (hasStreamerLoginIntent()) return;
-        window.location.replace("/");
+        const next = window.location.pathname + window.location.search;
+        window.location.replace(`/login?next=${encodeURIComponent(next)}`);
     }, [gate.ok, gate.reason]);
 
     if (gate.wait || (gate.reason === "anon" && hasStreamerLoginIntent())) {

@@ -2,15 +2,19 @@
 
 import { useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
-import { appSurfaceKey } from "@/lib/roles";
+import { appSurfaceKey, isAdminAppPath, isStreamerChromePath } from "@/lib/roles";
+import { stripLocalePrefix } from "@/lib/i18n/paths";
 import { useT } from "@/lib/i18n/I18nProvider";
 
 export default function RoleDocumentTitle() {
     const pathname = usePathname();
     const { t } = useT();
+    const { path } = stripLocalePrefix(pathname || "/");
+    const staff = isAdminAppPath(path) || isStreamerChromePath(path);
     const title = `${t(appSurfaceKey(pathname))} · LiveShow`;
 
     useLayoutEffect(() => {
+        if (!staff) return;
         const apply = () => {
             if (document.title !== title) document.title = title;
         };
@@ -23,7 +27,7 @@ export default function RoleDocumentTitle() {
             characterData: true,
         });
         return () => observer.disconnect();
-    }, [title]);
+    }, [staff, title]);
 
     return null;
 }

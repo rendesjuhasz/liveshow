@@ -69,7 +69,9 @@ export default function ShowDetailsPage() {
     const watchHref = show.live
         ? `/live/${show.id}`
         : ended
-          ? `/archive/${show.id}`
+          ? show.exists === false || show.archiveExists === false
+            ? null
+            : `/archive/${show.id}`
           : show.streamUrl || show.streamId
             ? `/live/${show.id}`
             : null;

@@ -1,4 +1,6 @@
 import { Injectable, NotFoundException, OnModuleInit } from "@nestjs/common";
+import { TicketGroupsService } from "../tickets/ticket-groups.service";
+import { endStaleLiveShows } from "./stale-live";
 import { PrismaService } from "../prisma/prisma.service";
 import { GiftCampaignsService } from "../tickets/gift-campaigns.service";
 import {
@@ -71,7 +73,7 @@ function toShowDto(show: any) {
                 ? {
                       id: show.streamer.id,
                       name:
-                          String(show.streamer.user?.username || "").trim() ||
+                          String(show.streamer.name || show.streamer.user?.name || show.streamer.user?.username || "").trim() ||
                           "Tartalomkészítő",
                       username: String(show.streamer.user?.username || "").trim() || null,
                       avatarUrl: show.streamer.avatarUrl ?? null,
@@ -93,6 +95,8 @@ function toShowDto(show: any) {
             hasPrivateStream: Boolean(show.privateStreamId),
             watchFree: true,
             ended: status === "ended",
+            exists: show.archiveExists !== false,
+            archiveExists: Boolean(show.archiveExists),
         ...videoCategoryFields(show.videoCategory),
     };
 }
@@ -106,6 +110,7 @@ export class ShowsService implements OnModuleInit {
         private followNotify: FollowNotifyService,
         private views: ViewLogService,
         private readonly publicCache: PublicTtlCache,
+        private readonly ticketGroups: TicketGroupsService,
     ) {}
 
     async onModuleInit() {
@@ -127,6 +132,11 @@ export class ShowsService implements OnModuleInit {
         await ensureVideoCategoryColumn(this.prisma).catch(() => undefined);
         const { ensurePrivateSchema } = await import("../private-streams/private-schema");
         await ensurePrivateSchema(this.prisma).catch(() => undefined);
+        const stale = await endStaleLiveShows(this.prisma).catch(() => []);
+        for (const row of stale) {
+            if (!row.questionIds.length) continue;
+            await this.ticketGroups.releaseQuestionHold({ questionIds: row.questionIds }).catch(() => undefined);
+        }
     }
 
     private async attachVideoCategory<T extends { id: string }>(rows: T[]) {
@@ -152,7 +162,7 @@ export class ShowsService implements OnModuleInit {
         const shows = await this.prisma.show.findMany({
             where: { id: { in: ids }, ...extraWhere },
             orderBy: { startTime: "asc" },
-            include: { streamer: { include: { user: { select: { username: true } } } } },
+            include: { streamer: { include: { user: { select: { username: true, name: true } } } } },
         });
         const hidden = await privateShowIds(this.prisma);
         const publicShows = shows.filter((show) => !hidden.has(show.id));
@@ -214,7 +224,7 @@ export class ShowsService implements OnModuleInit {
     async getShowById(id: string, opts?: { allowHidden?: boolean; lang?: string }) {
         const show = await this.prisma.show.findUnique({
             where: { id },
-            include: { streamer: { include: { user: { select: { username: true } } } } },
+            include: { streamer: { include: { user: { select: { username: true, name: true } } } } },
         });
 
         if (!show) {
@@ -282,7 +292,7 @@ export class ShowsService implements OnModuleInit {
         return this.prisma.show
             .findMany({
                 orderBy: { createdAt: "desc" },
-                include: { streamer: { include: { user: { select: { username: true } } } } },
+                include: { streamer: { include: { user: { select: { username: true, name: true } } } } },
             })
             .then(async (shows) => {
                 const withStatus = await withShowStatuses(this.prisma, shows);

@@ -53,7 +53,10 @@ export class WishesService implements OnModuleInit {
             streamer: wish.streamer
                 ? {
                       id: wish.streamer.id,
-                      name: publicAuthorName(wish.streamer.user, "Tartalomkészítő"),
+                      name: publicAuthorName(
+                          { name: wish.streamer.name, username: wish.streamer.user?.username },
+                          "Tartalomkészítő",
+                      ),
                   }
                 : null,
         };
@@ -61,8 +64,8 @@ export class WishesService implements OnModuleInit {
 
     private include() {
         return {
-            user: { select: { username: true } },
-            streamer: { select: { id: true, user: { select: { username: true } } } },
+            user: { select: { username: true, name: true } },
+            streamer: { select: { id: true, name: true, user: { select: { username: true, name: true } } } },
         } as const;
     }
 
@@ -77,6 +80,7 @@ export class WishesService implements OnModuleInit {
             : await this.prisma.$queryRaw<{ id: string }[]>`
                   SELECT id FROM "wishes"
                   WHERE "visibility" = ${visibility}
+                    AND status <> 'rejected'
                   ORDER BY "created_at" DESC
                   LIMIT 80
               `;

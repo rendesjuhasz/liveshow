@@ -82,7 +82,10 @@ export function watchHref(item: MediaItem) {
     const id = mediaId(item);
     if (!id) return "/shows";
     if (item.live) return `/live/${id}`;
-    if (isEndedShow(item)) return `/archive/${id}`;
+    if (isEndedShow(item)) {
+        if (item.exists === false) return `/shows/${id}`;
+        return `/archive/${id}`;
+    }
     return `/shows/${id}`;
 }
 

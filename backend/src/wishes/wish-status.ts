@@ -34,6 +34,8 @@ export function publicAuthorName(
         const value = String(user || "").trim();
         return value ? value.slice(0, 32) : fallback;
     }
+    const name = String(user?.name || "").trim();
+    if (name) return name.slice(0, 32);
     const username = String(user?.username || "").trim();
     if (username) return username.slice(0, 32);
     return fallback;

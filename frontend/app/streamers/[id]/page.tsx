@@ -9,10 +9,13 @@ import { Button } from "@/components/ui/button";
 import ReportButton from "@/components/ReportButton";
 import EventCard from "@/components/media/EventCard";
 import { isEndedShow, watchHref, type MediaItem } from "@/lib/media";
+import { viewerLoginHref } from "@/lib/auth-return";
+import { useT } from "@/lib/i18n/I18nProvider";
 
 export default function StreamerProfilePage() {
     const params = useParams<{ id: string }>();
     const { user } = useAuth();
+    const { t } = useT();
     const id =
         typeof params?.id === "string"
             ? params.id
@@ -77,7 +80,7 @@ export default function StreamerProfilePage() {
                 )}
                 <div className="min-w-0 flex-1">
                     <h1 className="text-3xl font-bold">{data.name}</h1>
-                    <p className="text-neutral-400">{data.category}</p>
+                    <p className="text-neutral-400">{t(`cat.${String(data.category || "egyeb").toLowerCase()}`)}</p>
                     <p className="mt-1 text-sm text-zinc-300">
                         {data.followerCount ?? 0} követő
                     </p>
@@ -93,7 +96,7 @@ export default function StreamerProfilePage() {
                     </Button>
                 ) : !user ? (
                     <Button asChild variant="gold">
-                        <Link href="/login">Követem</Link>
+                        <Link href={viewerLoginHref(`/streamers/${id}`)}>Követem</Link>
                     </Button>
                 ) : null}
             </div>

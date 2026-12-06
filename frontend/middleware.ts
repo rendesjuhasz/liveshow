@@ -33,10 +33,6 @@ function applyMediaPermissions(response: NextResponse) {
         "Permissions-Policy",
         "camera=(self), microphone=(self), geolocation=()",
     );
-    response.headers.set(
-        "Feature-Policy",
-        "camera 'self'; microphone 'self'; geolocation 'none'",
-    );
     return response;
 }
 
@@ -156,10 +152,18 @@ export async function middleware(request: NextRequest) {
                 url.search = "";
                 return withCsp(NextResponse.redirect(url));
             }
+        } else if (session.kind === "anon") {
+            const url = publicAbsoluteUrl(request, "/login");
+            const next = stripLocalePrefix(pathname).path || "/admin";
+            url.search = `?next=${encodeURIComponent(next)}`;
+            const res = NextResponse.redirect(url);
+            const out = withCsp(res);
+            out.headers.set("Cache-Control", "private, no-store");
+            return out;
         } else if (session.kind !== "admin") {
-            // Public site is `/`. Safari often reopens the last /admin URL when the
-            // domain is typed; send non-admins home instead of the admin login screen.
-            const res = NextResponse.redirect(publicAbsoluteUrl(request, "/"));
+            const url = publicAbsoluteUrl(request, "/access");
+            url.search = "";
+            const res = NextResponse.redirect(url);
             const out = withCsp(res);
             out.headers.set("Cache-Control", "private, no-store");
             return out;

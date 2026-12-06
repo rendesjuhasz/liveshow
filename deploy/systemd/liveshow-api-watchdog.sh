@@ -66,7 +66,11 @@ if [[ -f "$RESTART_FILE" ]]; then
 fi
 
 if (( count >= MAX_RESTARTS )); then
-    log "restart skipped: already $count in last ${WINDOW_SEC}s (limit $MAX_RESTARTS)"
+    log "restart cap hit: $count in last ${WINDOW_SEC}s; killing the silent API so it does not stay dead"
+    systemctl kill -s SIGKILL "$UNIT" || true
+    sleep 1
+    systemctl start "$UNIT" || true
+    log "forced start issued for $UNIT"
     exit 0
 fi
 

@@ -1,5 +1,5 @@
 import { execFile } from "child_process";
-import * as fs from "fs";
+import * as fsp from "fs/promises";
 import * as os from "os";
 import * as path from "path";
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
@@ -305,17 +305,17 @@ export class OpsService implements OnModuleInit, OnModuleDestroy {
         });
     }
 
-    private checkStorageWritable(): HealthCheck {
+    private async checkStorageWritable(): Promise<HealthCheck> {
         const dirs = [
             path.join(process.cwd(), "uploads"),
             HLS_OUTPUT_ROOT,
         ];
         try {
             for (const dir of dirs) {
-                fs.mkdirSync(dir, { recursive: true });
+                await fsp.mkdir(dir, { recursive: true });
                 const file = path.join(dir, `.health-write-${process.pid}`);
-                fs.writeFileSync(file, String(Date.now()));
-                fs.unlinkSync(file);
+                await fsp.writeFile(file, String(Date.now()));
+                await fsp.unlink(file);
             }
             return { status: "ok", detail: dirs.join(", ") };
         } catch (err: any) {
@@ -323,15 +323,15 @@ export class OpsService implements OnModuleInit, OnModuleDestroy {
         }
     }
 
-    private checkDisk(): HealthCheck {
+    private async checkDisk(): Promise<HealthCheck> {
         const threshold = this.diskThresholdBytes();
         const targets = [path.join(process.cwd(), "uploads"), HLS_OUTPUT_ROOT, process.cwd()];
         let minFree = Number.POSITIVE_INFINITY;
         let usedPath = targets[0];
         try {
             for (const dir of targets) {
-                fs.mkdirSync(dir, { recursive: true });
-                const free = this.freeBytes(dir);
+                await fsp.mkdir(dir, { recursive: true });
+                const free = await this.freeBytes(dir);
                 if (free < minFree) {
                     minFree = free;
                     usedPath = dir;
@@ -352,10 +352,9 @@ export class OpsService implements OnModuleInit, OnModuleDestroy {
         }
     }
 
-    private freeBytes(dir: string) {
-        const fn = (fs as any).statfsSync as undefined | ((p: string) => { bavail: number | bigint; bsize: number | bigint });
-        if (typeof fn !== "function") return Number.POSITIVE_INFINITY;
-        const stat = fn(dir);
+    private async freeBytes(dir: string) {
+        if (typeof fsp.statfs !== "function") return Number.POSITIVE_INFINITY;
+        const stat = await fsp.statfs(dir);
         return Number(stat.bavail) * Number(stat.bsize);
     }
 

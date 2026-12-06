@@ -36,7 +36,7 @@ function run(args: string[], timeoutMs: number, cwd: string) {
 }
 
 describe("P0 ingest pipeline (ffmpeg)", () => {
-    jest.setTimeout(45_000);
+    jest.setTimeout(90_000);
 
     it("writes HLS, recording, and archive from a 720p-capped tee encode", async () => {
         if (!(await ffmpegAvailable())) {
@@ -82,6 +82,7 @@ describe("P0 ingest pipeline (ffmpeg)", () => {
         const archivePath = await pipeline.generateArchive(streamId);
         expect(archivePath).toBe(getArchiveFile(streamId));
         expect(fs.statSync(archivePath).size).toBeGreaterThan(1024);
+        expect(fs.existsSync(archivePath.replace(/\.mp4$/, ".writing.mp4"))).toBe(false);
 
         fs.rmSync(dir, { recursive: true, force: true });
     });

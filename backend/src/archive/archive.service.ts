@@ -51,6 +51,7 @@ export class ArchiveService implements OnModuleInit, OnModuleDestroy {
     private timer: ReturnType<typeof setInterval> | null = null;
     private startup: ReturnType<typeof setTimeout> | null = null;
     private backfillRunning = false;
+    private readonly unreadableUntil = new Map<string, number>();
 
     constructor(
         private readonly prisma: PrismaService,
@@ -506,53 +507,65 @@ export class ArchiveService implements OnModuleInit, OnModuleDestroy {
         }
     }
 
+    private unreadableCooling(showId: string) {
+        const until = this.unreadableUntil.get(showId) || 0;
+        if (!until) return false;
+        if (until <= Date.now()) {
+            this.unreadableUntil.delete(showId);
+            return false;
+        }
+        return true;
+    }
+
+    private holdUnreadable(showId: string) {
+        this.unreadableUntil.set(showId, Date.now() + 15 * 60_000);
+        this.logger.warn(`Archívum kihagyva 15 percig, a fájl nem olvasható: ${showId}`);
+    }
+
     private async backfillStoppedArchives() {
         if (this.backfillRunning) return;
         this.backfillRunning = true;
         try {
-        let posterBudget = 24;
-        const shows = await this.prisma.show.findMany({
-            where: { live: false },
-            select: { id: true, streamId: true },
-            take: 100,
-        });
-        for (const show of shows) {
-            const streamId = show.streamId?.trim();
-            if (!streamId) continue;
-            const disk = await this.ffmpeg.getArchiveInfo(streamId);
-            if (disk.exists) {
-                const meta = await this.syncPrismaArchive(show.id, streamId, { poster: false });
-                await setShowStatus(this.prisma, show.id, "archived").catch(() => undefined);
-                if (posterBudget > 0 && (await this.ensureAutoPoster(show.id, meta.filePath, meta.duration))) {
-                    posterBudget -= 1;
-                }
-                continue;
-            }
-            const recording = getRecordingFile(streamId);
-            if ((await fileSize(recording)) < 1024) continue;
-            try {
-                await this.generateArchive(show.id);
-            } catch {
-                /* recording may still be unreadable */
-            }
-        }
-        if (posterBudget > 0) {
-            const liveShows = await this.prisma.show.findMany({
+            const liveNow = await this.prisma.show.findFirst({
                 where: { live: true },
-                select: { id: true, streamId: true, image: true },
-                take: 20,
+                select: { id: true },
             });
-            for (const show of liveShows) {
-                if (posterBudget <= 0) break;
-                if (!shouldReplaceShowImage(show.image, show.id)) continue;
+            if (liveNow) return;
+
+            let posterBudget = 24;
+            const shows = await this.prisma.show.findMany({
+                where: { live: false },
+                select: { id: true, streamId: true },
+                take: 100,
+            });
+            for (const show of shows) {
                 const streamId = show.streamId?.trim();
                 if (!streamId) continue;
+                if (this.unreadableCooling(show.id)) continue;
+                const disk = await this.ffmpeg.getArchiveInfo(streamId);
+                if (disk.exists) {
+                    if (disk.filePath) {
+                        const probe = await this.ffmpeg.probeMedia(disk.filePath);
+                        if (!probe.ok) {
+                            this.holdUnreadable(show.id);
+                            continue;
+                        }
+                    }
+                    const meta = await this.syncPrismaArchive(show.id, streamId, { poster: false });
+                    await setShowStatus(this.prisma, show.id, "archived").catch(() => undefined);
+                    if (posterBudget > 0 && (await this.ensureAutoPoster(show.id, meta.filePath, meta.duration))) {
+                        posterBudget -= 1;
+                    }
+                    continue;
+                }
                 const recording = getRecordingFile(streamId);
-                if ((await fileSize(recording)) < 80_000) continue;
-                const duration = await this.ffmpeg.probeDurationSeconds(recording);
-                if (await this.ensureAutoPoster(show.id, recording, duration)) posterBudget -= 1;
+                if ((await fileSize(recording)) < 1024) continue;
+                try {
+                    await this.generateArchive(show.id);
+                } catch {
+                    this.holdUnreadable(show.id);
+                }
             }
-        }
         } catch (err: any) {
             this.logger.warn(`Archívum backfill: ${err?.message || err}`);
         } finally {

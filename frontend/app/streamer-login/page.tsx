@@ -41,6 +41,7 @@ export default function StreamerLoginPage() {
             window.location.assign("/streamer");
         } catch (err: any) {
             setError(err.message || "Hiba történt a bejelentkezés során.");
+            setPassword("");
             setBusy(false);
         }
     }
@@ -80,7 +81,11 @@ export default function StreamerLoginPage() {
                         required
                     />
                 </label>
-                {error && <p className="mb-4 text-sm text-red-400">{error}</p>}
+                {error && (
+                    <p className="mb-4 text-sm text-red-400" role="alert">
+                        {error}
+                    </p>
+                )}
                 <Button type="submit" variant="gold" className="w-full" disabled={busy || !ready}>
                     {busy || !ready ? "Belépés..." : "Tartalomkészítő belépés"}
                 </Button>

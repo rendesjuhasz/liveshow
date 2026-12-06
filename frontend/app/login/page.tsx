@@ -53,6 +53,7 @@ function LoginForm() {
                     ? String((err as Error).message)
                     : t("auth.loginError");
             setError(message);
+            setPassword("");
             setBusy(false);
             submitting.current = false;
         }
@@ -102,8 +103,16 @@ function LoginForm() {
                         required
                     />
                 </label>
-                {oauthError && <p className="mb-4 text-sm text-red-400">{oauthError}</p>}
-                {error && <p className="mb-4 text-sm text-red-400">{error}</p>}
+                {oauthError && (
+                    <p className="mb-4 text-sm text-red-400" role="alert">
+                        {oauthError}
+                    </p>
+                )}
+                {error && (
+                    <p className="mb-4 text-sm text-red-400" role="alert">
+                        {error}
+                    </p>
+                )}
                 <Button type="submit" variant="gold" className="w-full" disabled={busy}>
                     {busy ? t("auth.busy") : t("auth.submitLogin")}
                 </Button>

@@ -225,10 +225,15 @@ export async function apiFetch(path: string, options: RequestInit & Extra = {}) 
         );
     }
 
-    if (response.status === 401 && !skipRefresh && !path.includes("/auth/refresh")) {
+    if (
+        response.status === 401 &&
+        !skipRefresh &&
+        !path.includes("/auth/refresh") &&
+        !path.includes("/auth/login")
+    ) {
         const ok = await tryRefresh();
         if (ok) return apiFetch(path, { ...options, skipRefresh: true });
-        if (!path.includes("/auth/login")) notifySessionLost();
+        notifySessionLost();
     }
 
     const data = await parseJson(response);

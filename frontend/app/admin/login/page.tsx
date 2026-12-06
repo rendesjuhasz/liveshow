@@ -43,6 +43,7 @@ function AdminLoginForm() {
             router.replace("/admin");
         } catch (err) {
             setError(errText(err));
+            setPassword("");
             setBusy(false);
         }
     }
@@ -86,7 +87,11 @@ function AdminLoginForm() {
                         required
                     />
                 </label>
-                {error && <p className="mb-4 text-sm text-red-400">{error}</p>}
+                {error && (
+                    <p className="mb-4 text-sm text-red-400" role="alert">
+                        {error}
+                    </p>
+                )}
                 <Button type="submit" variant="gold" className="w-full" disabled={busy}>
                     {busy ? "Belépés..." : "Admin belépés"}
                 </Button>

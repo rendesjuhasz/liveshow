@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import { isAdmin, useAuth } from "@/context/AuthContext";
-import { apiFetch, publicAssetUrl } from "@/api/http";
+import { ApiError, apiFetch, publicAssetUrl } from "@/api/http";
 import { isPlaceholderStreamId } from "@/lib/getStreamToken";
 import { recordWatched } from "@/lib/library";
 import Player from "./Player";
@@ -50,6 +50,7 @@ function LiveWatchScreen({ showId }: LiveWatchScreenProps) {
     const [extras, setExtras] = useState("");
     const [privateStreamId, setPrivateStreamId] = useState("");
     const [error, setError] = useState("");
+    const [missing, setMissing] = useState(false);
     const [ownShow, setOwnShow] = useState(false);
     const [showLive, setShowLive] = useState(true);
     const [viewerCount, setViewerCount] = useState(0);
@@ -113,12 +114,16 @@ function LiveWatchScreen({ showId }: LiveWatchScreenProps) {
                 const show = await apiFetch(`/shows/${encodeURIComponent(showId)}`);
                 if (cancelled) return;
                 applyShow(show);
-            } catch (err: any) {
+            } catch (err: unknown) {
                 if (cancelled) return;
-                setError(
-                    err.message ||
-                        "A közvetítés most nem tölthető be. Próbáld újra később.",
-                );
+                if (err instanceof ApiError && err.status === 404) {
+                    setMissing(true);
+                    setError("");
+                } else {
+                    setMissing(false);
+                    const message = err instanceof Error ? err.message : "";
+                    setError(message || "A közvetítés most nem tölthető be. Próbáld újra később.");
+                }
                 setChecking(false);
                 return;
             }
@@ -248,12 +253,12 @@ function LiveWatchScreen({ showId }: LiveWatchScreenProps) {
         );
     }
 
-    if (error && !streamId) {
+    if ((missing || error) && !streamId) {
         return (
             <div data-live-viewer className="relative flex h-dvh flex-col items-center justify-center bg-black px-6 text-center text-white">
                 <LiveTopBar live={false} viewers={viewerCount} title={title} categoryLabel={categoryLabel} host={host} onAirQuestion={onAirQuestion} favoriteItem={favoriteItem} />
-                <p className="mb-2 text-sm text-red-400">{error}</p>
-                <p className="text-sm text-white/55">{t("live.loadHint")}</p>
+                <p className="text-sm text-red-400">{missing ? t("common.notFound") : error}</p>
+                {missing ? null : <p className="mt-2 text-sm text-white/55">{t("live.loadHint")}</p>}
             </div>
         );
     }

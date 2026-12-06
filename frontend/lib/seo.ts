@@ -42,6 +42,7 @@ export const INDEXABLE_STATIC_PATHS = [
 
 const STATIC_SEO: Record<string, { title: string; description: string }> = {
     "/": { title: "seo.title", description: "seo.description" },
+    "/wishes": { title: "seo.wishesTitle", description: "seo.wishesDesc" },
     "/shows": { title: "seo.showsTitle", description: "seo.showsDesc" },
     "/live": { title: "seo.liveTitle", description: "seo.liveDesc" },
     "/archive": { title: "seo.archiveTitle", description: "seo.archiveDesc" },
@@ -207,9 +208,11 @@ export async function metadataForPath(path: string, locale: string): Promise<Met
                     path === "/streamer-register" ||
                     path === "/streamer-terms"
                   ? translate("seo.streamerAppTitle", loc)
-                  : path === "/login" || path === "/register"
-                    ? translate("seo.viewerTitle", loc)
-                    : translate("seo.privateTitle", loc);
+                  : path === "/login"
+                    ? translate("seo.loginTitle", loc)
+                    : path === "/register"
+                      ? translate("seo.registerTitle", loc)
+                      : translate("seo.privateTitle", loc);
         return pack({
             title,
             description: translate("seo.privateDesc", loc),

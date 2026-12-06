@@ -28,7 +28,7 @@ function row(hu: string, en: string, de: string, it: string, es: string, fr: str
 }
 
 export const MESSAGES: Record<string, Record<Locale, string>> = {
-    "seo.title": row("Néző · LiveShow", "Viewer · LiveShow", "Zuschauer · LiveShow", "Spettatore · LiveShow", "Espectador · LiveShow", "Spectateur · LiveShow"),
+    "seo.title": row("LiveShow", "LiveShow", "LiveShow", "LiveShow", "LiveShow", "LiveShow"),
     "seo.description": row(
         "Élő események, prémium streamek és visszanézhető tartalmak.",
         "Live events, premium streams and on-demand archives.",
@@ -37,6 +37,17 @@ export const MESSAGES: Record<string, Record<Locale, string>> = {
         "Eventos en vivo, streams premium y archivos.",
         "Événements en direct, streams premium et archives.",
     ),
+    "seo.wishesTitle": row("Kívánságok · LiveShow", "Wishes · LiveShow", "Wünsche · LiveShow", "Desideri · LiveShow", "Deseos · LiveShow", "Envies · LiveShow"),
+    "seo.wishesDesc": row(
+        "Nyilvános kívánságfal a LiveShow-n.",
+        "The public wish wall on LiveShow.",
+        "Die öffentliche Wunschliste auf LiveShow.",
+        "Il muro dei desideri pubblico su LiveShow.",
+        "El muro público de deseos en LiveShow.",
+        "Le mur public des envies sur LiveShow.",
+    ),
+    "seo.loginTitle": row("Belépés · LiveShow", "Sign in · LiveShow", "Anmelden · LiveShow", "Accedi · LiveShow", "Entrar · LiveShow", "Connexion · LiveShow"),
+    "seo.registerTitle": row("Regisztráció · LiveShow", "Sign up · LiveShow", "Registrieren · LiveShow", "Registrati · LiveShow", "Registro · LiveShow", "Inscription · LiveShow"),
     "seo.showsTitle": row("Események · LiveShow", "Events · LiveShow", "Events · LiveShow", "Eventi · LiveShow", "Eventos · LiveShow", "Événements · LiveShow"),
     "seo.showsDesc": row(
         "Böngészd a LiveShow közelgő és aktuális eseményeit. Az élő adás és az archívum ingyen nézhető.",

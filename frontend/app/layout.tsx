@@ -17,7 +17,11 @@ const outfit = Outfit({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-    const page = await metadataForPath("/", DEFAULT_LOCALE);
+    const hdr = await headers();
+    const fromHeader = hdr.get("x-locale");
+    const locale = isLocale(fromHeader) ? fromHeader : DEFAULT_LOCALE;
+    const path = hdr.get("x-liveshow-path") || "/";
+    const page = await metadataForPath(path, locale);
     return {
         metadataBase: new URL(siteUrl()),
         ...page,

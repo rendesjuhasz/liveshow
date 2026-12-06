@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { DEFAULT_LOCALE } from "./i18n/messages";
+import { headers } from "next/headers";
+import { DEFAULT_LOCALE, isLocale } from "./i18n/messages";
 import { metadataForPath } from "./seo";
 
 /** Cookie nélkül — jogi / statikus oldalak ISR-hez. */
@@ -8,7 +9,10 @@ export function staticRouteMetadata(path: string): Promise<Metadata> {
 }
 
 export async function routeMetadata(path: string): Promise<Metadata> {
-    return staticRouteMetadata(path);
+    const hdr = await headers();
+    const fromHeader = hdr.get("x-locale");
+    const locale = isLocale(fromHeader) ? fromHeader : DEFAULT_LOCALE;
+    return metadataForPath(path, locale);
 }
 
 export function paramId(value: string | string[] | undefined) {

@@ -1,6 +1,8 @@
+"use client";
+
 import { LEGAL_PAGES } from "./LegalShell";
-import { isLocale, translate, type Locale } from "@/lib/i18n/messages";
-import { withLocalePrefix } from "@/lib/i18n/paths";
+import { useT } from "@/lib/i18n/I18nProvider";
+import LocaleLink from "./LocaleLink";
 
 const LEGAL_KEYS: Record<string, string> = {
     "/aszf": "legal.aszf",
@@ -14,9 +16,8 @@ const LEGAL_KEYS: Record<string, string> = {
 
 const COPYRIGHT_YEAR = 2026;
 
-export default function SiteFooter({ locale }: { locale: string }) {
-    const loc: Locale = isLocale(locale) ? locale : "hu";
-    const t = (key: string) => translate(key, loc);
+export default function SiteFooter() {
+    const { t } = useT();
     return (
         <footer className="border-t border-white/5 bg-background px-4 py-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-muted sm:px-6 sm:py-12">
             <div className="mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-center md:justify-between">
@@ -25,16 +26,16 @@ export default function SiteFooter({ locale }: { locale: string }) {
                 </p>
                 <nav className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
                     {LEGAL_PAGES.map((page) => (
-                        <a key={page.href} href={withLocalePrefix(page.href, loc)} className="hover:text-white">
+                        <LocaleLink key={page.href} href={page.href} className="hover:text-white">
                             {t(LEGAL_KEYS[page.href] || "legal.aszf")}
-                        </a>
+                        </LocaleLink>
                     ))}
-                    <a href={withLocalePrefix("/status", loc)} className="hover:text-white">
+                    <LocaleLink href="/status" className="hover:text-white">
                         {t("footer.status")}
-                    </a>
-                    <a href={withLocalePrefix("/streamer-login", loc)} className="hover:text-white">
+                    </LocaleLink>
+                    <LocaleLink href="/streamer-login" className="hover:text-white">
                         {t("nav.streamerLogin")}
-                    </a>
+                    </LocaleLink>
                 </nav>
                 <p className="text-xs">© {COPYRIGHT_YEAR}</p>
             </div>

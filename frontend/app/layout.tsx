@@ -64,14 +64,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 suppressHydrationWarning
             >
                 <div className="flex min-h-dvh flex-col">
-                    <div className="flex-1">
-                        <AppShell initialLocale={locale} initialPath={path}>
+                    <AppShell initialLocale={locale} initialPath={path}>
+                        <div className="flex-1">
                             <MainPad>{children}</MainPad>
-                        </AppShell>
-                    </div>
-                    <ConditionalFooter>
-                        <SiteFooter locale={locale} />
-                    </ConditionalFooter>
+                        </div>
+                        <ConditionalFooter>
+                            <SiteFooter />
+                        </ConditionalFooter>
+                    </AppShell>
                 </div>
             </body>
         </html>

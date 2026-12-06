@@ -14,8 +14,8 @@ export default function StreamersPage() {
     useEffect(() => {
         apiFetch("/streamers")
             .then((d) => setRows(Array.isArray(d) ? d : []))
-            .catch((err: any) => setError(err.message || "Nem sikerült betölteni a tartalomkészítőket."));
-    }, []);
+            .catch((err: any) => setError(err.message || t("streamers.loadFailed")));
+    }, [t]);
 
     return (
         <div className="mx-auto min-h-dvh max-w-5xl px-4 py-10 md:px-10">
@@ -26,7 +26,7 @@ export default function StreamersPage() {
                 </LocaleLink>
             </div>
             {error && <p className="text-red-400">{error}</p>}
-            {rows.length === 0 && !error && <p className="text-zinc-400">Még nincs jóváhagyott tartalomkészítő.</p>}
+            {rows.length === 0 && !error && <p className="text-zinc-400">{t("streamers.empty")}</p>}
             <div className="grid gap-4 sm:grid-cols-2">
                 {rows.map((s) => (
                     <Link
@@ -48,7 +48,7 @@ export default function StreamersPage() {
                         <div>
                             <p className="font-semibold">{s.name}</p>
                             <p className="text-sm text-zinc-400">
-                                {s.average ?? 0} / 5 · {s.reviewCount ?? 0} értékelés
+                                {s.average ?? 0} / 5 · {t("streamers.reviews").replace("{n}", String(s.reviewCount ?? 0))}
                             </p>
                         </div>
                     </Link>

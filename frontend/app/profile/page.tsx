@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { displayInitial, displayName } from "@/lib/display-name";
 import { apiFetch, asList } from "@/api/http";
-import { ticketStatusLabelHu, isTicketActiveStatus } from "@/lib/ticket-status";
+import { isTicketActiveStatus } from "@/lib/ticket-status";
 import TicketPackShop from "@/components/TicketPackShop";
 import {
     getWatched,
@@ -20,7 +20,18 @@ import { cn } from "@/lib/utils";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useT } from "@/lib/i18n/I18nProvider";
 
+const PACK_KEYS = new Set(["alap", "ezust", "arany", "gyemant"]);
+const TICKET_STATUS_KEYS = new Set(["pending", "paid", "failed", "cancelled", "refunded", "active", "used"]);
+
+function fill(template: string, values: Record<string, string | number>) {
+    return Object.entries(values).reduce(
+        (text, [key, value]) => text.replaceAll(`{${key}}`, String(value)),
+        template,
+    );
+}
+
 function NotificationPrefs() {
+    const { t } = useT();
     const [prefs, setPrefs] = useState({
         notifyNewShow: true,
         notify24h: true,
@@ -46,28 +57,25 @@ function NotificationPrefs() {
                 body: JSON.stringify(next),
             });
             setPrefs((p) => ({ ...p, ...savedPrefs }));
-            setSaved("Beállítások mentve.");
+            setSaved(t("profile.notifySaved"));
         } catch {
             setPrefs(prefs);
-            setSaved("A mentés nem sikerült.");
+            setSaved(t("profile.notifyFailed"));
         }
     };
 
     const rows: { key: keyof typeof prefs; label: string }[] = [
-        { key: "notifyNewShow", label: "Értesítés új eseményről" },
-        { key: "notify24h", label: "Értesítés 24 órával előtte" },
-        { key: "notify1h", label: "Értesítés 1 órával előtte" },
-        { key: "notifyLive", label: "Értesítés induláskor" },
-        { key: "emailEnabled", label: "Email értesítés" },
+        { key: "notifyNewShow", label: t("profile.notifyNew") },
+        { key: "notify24h", label: t("profile.notify24h") },
+        { key: "notify1h", label: t("profile.notify1h") },
+        { key: "notifyLive", label: t("profile.notifyLive") },
+        { key: "emailEnabled", label: t("profile.notifyEmail") },
     ];
 
     return (
         <div className="mb-8 rounded-2xl border border-white/10 bg-zinc-950 p-5">
-            <h2 className="mb-1 text-xl font-extrabold">Értesítési beállítások</h2>
-            <p className="mb-4 text-sm text-zinc-400">
-                A követett tartalomkészítők új és közelgő eseményeiről. Privát műsorról csak a megrendelő kap
-                értesítést.
-            </p>
+            <h2 className="mb-1 text-xl font-extrabold">{t("profile.notifyTitle")}</h2>
+            <p className="mb-4 text-sm text-zinc-400">{t("profile.notifyLead")}</p>
             <ul className="space-y-2">
                 {rows.map((row) => (
                     <li key={row.key}>
@@ -90,13 +98,14 @@ function NotificationPrefs() {
 
 type Tab = "purchases" | "private" | "favorites" | "watched";
 
-const REFERRAL_STATUS_HU: Record<string, string> = {
-    pending: "Függő — még nincs elég vásárlás",
-    completed: "Teljesült",
-    rewarded: "Jutalom jóváírva",
+const REFERRAL_STATUS_KEY: Record<string, string> = {
+    pending: "profile.referralPending",
+    completed: "profile.referralCompleted",
+    rewarded: "profile.referralRewarded",
 };
 
 function ReferralSection() {
+    const { t } = useT();
     const [data, setData] = useState<any>(null);
     const [copied, setCopied] = useState(false);
     const [error, setError] = useState("");
@@ -106,22 +115,23 @@ function ReferralSection() {
         setOrigin(window.location.origin);
         apiFetch("/referrals/me")
             .then(setData)
-            .catch((err: any) => setError(err.message || "Az ajánló adatok nem tölthetők be."));
-    }, []);
+            .catch((err: any) => setError(err.message || t("profile.referralLoadFailed")));
+    }, [t]);
 
     const link = origin && data?.referralCode ? `${origin}/register?ref=${data.referralCode}` : "";
 
     return (
         <div className="mb-8 rounded-2xl border border-white/10 bg-zinc-950 p-5">
-            <h2 className="mb-1 text-xl font-extrabold">Ajánlóprogram</h2>
+            <h2 className="mb-1 text-xl font-extrabold">{t("profile.referralTitle")}</h2>
             <p className="mb-4 text-sm text-zinc-400">
-                Oszd meg a linkedet. A jutalom akkor jár, ha az ajánlott néző legalább{" "}
-                {data?.minimumPurchasedTickets ?? 10} jegyet vásárol. Te {data?.rewardTicketAmount ?? 5} ingyen
-                jegyet kapsz a meglévő egyenlegedre.
+                {fill(t("profile.referralLead"), {
+                    min: data?.minimumPurchasedTickets ?? 10,
+                    reward: data?.rewardTicketAmount ?? 5,
+                })}
             </p>
             {error && <p className="mb-3 text-sm text-red-400">{error}</p>}
             {data && !data.enabled && (
-                <p className="mb-3 text-sm text-zinc-500">Az ajánlóprogram jelenleg ki van kapcsolva.</p>
+                <p className="mb-3 text-sm text-zinc-500">{t("profile.referralOff")}</p>
             )}
             <div className="mb-4 flex flex-wrap items-center gap-2">
                 <input
@@ -140,31 +150,31 @@ function ReferralSection() {
                         setTimeout(() => setCopied(false), 1600);
                     }}
                 >
-                    {copied ? "Másolva" : "Link másolása"}
+                    {copied ? t("profile.referralCopied") : t("share.copy")}
                 </Button>
             </div>
             <div className="mb-4 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-white/10 px-4 py-3">
-                    <p className="text-xs text-zinc-400">Sikeres ajánlások</p>
+                    <p className="text-xs text-zinc-400">{t("profile.referralSuccess")}</p>
                     <p className="text-2xl font-extrabold">{data?.successfulReferrals ?? 0}</p>
                 </div>
                 <div className="rounded-xl border border-white/10 px-4 py-3">
-                    <p className="text-xs text-zinc-400">Szerzett jutalomjegy</p>
+                    <p className="text-xs text-zinc-400">{t("profile.referralTickets")}</p>
                     <p className="text-2xl font-extrabold">{data?.totalRewardTickets ?? 0}</p>
                 </div>
             </div>
-            <h3 className="mb-2 text-sm font-semibold text-zinc-300">Ajánlások története</h3>
+            <h3 className="mb-2 text-sm font-semibold text-zinc-300">{t("profile.referralHistory")}</h3>
             {(data?.history || []).length === 0 && (
-                <p className="text-sm text-zinc-500">Még senki nem regisztrált a linkeddel.</p>
+                <p className="text-sm text-zinc-500">{t("profile.referralEmpty")}</p>
             )}
             <ul className="space-y-2 text-sm">
                 {(data?.history || []).map((row: any) => (
                     <li key={row.id} className="rounded-xl border border-white/10 px-4 py-3">
                         <span className="font-semibold">{row.referredName}</span>
                         {" · "}
-                        {REFERRAL_STATUS_HU[row.status] || row.status}
+                        {REFERRAL_STATUS_KEY[row.status] ? t(REFERRAL_STATUS_KEY[row.status]) : row.status}
                         {" · "}
-                        {row.qualifyingPurchaseTickets} vásárolt jegy
+                        {fill(t("profile.referralBought"), { n: row.qualifyingPurchaseTickets })}
                     </li>
                 ))}
             </ul>
@@ -239,7 +249,7 @@ export default function ProfilePage() {
                 const list = Array.isArray(data) ? data : data?.tickets;
                 setTickets(Array.isArray(list) ? list : []);
             })
-            .catch((err: any) => setTicketsError(err.message || "Nem sikerült betölteni a jegyeket."))
+            .catch((err: any) => setTicketsError(err.message || t("profile.ticketsLoadFailed")))
             .finally(() => setTicketsLoading(false));
         apiFetch("/tickets/balance")
             .then((d) => applyWallet(d))
@@ -252,7 +262,7 @@ export default function ProfilePage() {
                     .catch(() => setPrivateRows([])),
             );
         refreshUser().catch(() => undefined);
-    }, [ready, user?.id]);
+    }, [ready, user?.id, t, refreshUser]);
 
     useEffect(() => {
         if (!user) return;
@@ -269,7 +279,7 @@ export default function ProfilePage() {
     }, [user?.id]);
 
     if (!ready) {
-        return <p className="px-6 py-20 text-zinc-400">Betöltés...</p>;
+        return <p className="px-6 py-20 text-zinc-400">{t("faq.loading")}</p>;
     }
 
     if (!user) {
@@ -307,15 +317,18 @@ export default function ProfilePage() {
                         <div className="mt-3 space-y-2">
                             {(user.badges || [])
                                 .filter((b, i, arr) => arr.findIndex((x) => x.key === b.key) === i)
-                                .map((b) => (
+                                .map((b) => {
+                                    const known = b.key === "otletgazda";
+                                    return (
                                     <div
                                         key={b.key}
                                         className="rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-sm"
                                     >
-                                        <p className="font-semibold text-accent">{b.title}</p>
-                                        <p className="text-zinc-400">{b.description}</p>
+                                        <p className="font-semibold text-accent">{known ? t("badge.otletgazda") : b.title}</p>
+                                        <p className="text-zinc-400">{known ? t("badge.otletgazdaDesc") : b.description}</p>
                                     </div>
-                                ))}
+                                    );
+                                })}
                         </div>
                     )}
                 </div>
@@ -408,22 +421,33 @@ export default function ProfilePage() {
                     {lots.length > 0 && (
                         <ul className="space-y-2 text-sm">
                             {lots.map((lot) => {
+                                const key = String(lot.groupKey || "");
+                                const knownPack = PACK_KEYS.has(key);
                                 const isGift =
-                                    String(lot.source || "purchase") !== "purchase" ||
-                                    String(lot.groupKey || "") === "gift";
+                                    String(lot.source || "purchase") !== "purchase" || key === "gift";
+                                const name = knownPack
+                                    ? t(`pack.${key}`)
+                                    : isGift
+                                      ? t("tickets.gift")
+                                      : String(lot.groupName || "");
+                                const status = String(lot.status || "");
+                                const statusLabel = status === "paid"
+                                    ? t("tickets.paid")
+                                    : TICKET_STATUS_KEYS.has(status)
+                                      ? t(`tickets.status.${status}`)
+                                      : status;
                                 return (
                                     <li key={lot.id} className="rounded-xl border border-white/10 px-4 py-3">
-                                        {isGift ? `${t("tickets.gift")} · ` : ""}
-                                        {lot.groupName} · {lot.remainingCount}/{lot.ticketCount} {t("tickets.unit")} ·{" "}
-                                        {formatMoney(Number(lot.unitValue) || 0)}/{t("tickets.unit")} ·{" "}
-                                        {String(lot.status) === "paid" ? t("tickets.paid") : lot.status}
-                                        {lot.source === "referral" ? " · ajánló jutalom" : ""}
+                                        {isGift && knownPack ? `${t("tickets.gift")} · ` : ""}
+                                        {name} · {lot.remainingCount}/{lot.ticketCount} {t("tickets.unit")} ·{" "}
+                                        {formatMoney(Number(lot.unitValue) || 0)}/{t("tickets.unit")} · {statusLabel}
+                                        {lot.source === "referral" ? ` · ${t("tickets.referralReward")}` : ""}
                                     </li>
                                 );
                             })}
                         </ul>
                     )}
-                    {ticketsLoading && <p className="text-zinc-400">Jegyek betöltése...</p>}
+                    {ticketsLoading && <p className="text-zinc-400">{t("profile.ticketsLoading")}</p>}
                     {ticketsError && <p className="text-red-400">{ticketsError}</p>}
                     {resendNote && <p className="text-emerald-400">{resendNote}</p>}
                     {tickets.map((ticket) => (
@@ -432,9 +456,12 @@ export default function ProfilePage() {
                             className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-zinc-950 p-4"
                         >
                             <Link href={`/shows/${ticket.showId}`} className="min-w-0 hover:text-accent">
-                                <p className="font-semibold">{ticket.show?.title || "Esemény"}</p>
+                                <p className="font-semibold">{ticket.show?.title || t("profile.eventFallback")}</p>
                                 <p className="text-sm text-zinc-400">
-                                    {ticket.price} Ft · {ticketStatusLabelHu(ticket.status)}
+                                    {formatMoney(Number(ticket.price) || 0)} ·{" "}
+                                    {TICKET_STATUS_KEYS.has(String(ticket.status || "").toLowerCase())
+                                        ? t(`tickets.status.${String(ticket.status || "").toLowerCase()}`)
+                                        : ticket.status || "-"}
                                 </p>
                             </Link>
                             {isTicketActiveStatus(ticket.status) && (
@@ -446,14 +473,14 @@ export default function ProfilePage() {
                                             setResendNote("");
                                             await apiFetch(`/tickets/${ticket.id}/resend`, { method: "POST" });
                                             setTicketsError("");
-                                            setResendNote("A jegy e-mailje újraküldve.");
+                                            setResendNote(t("profile.resent"));
                                         } catch (err: any) {
                                             setResendNote("");
-                                            setTicketsError(err.message || "Az újraküldés nem sikerült.");
+                                            setTicketsError(err.message || t("profile.resendFailed"));
                                         }
                                     }}
                                 >
-                                    E-mail újraküldése
+                                    {t("profile.resend")}
                                 </button>
                             )}
                         </div>
@@ -463,12 +490,9 @@ export default function ProfilePage() {
 
             {tab === "private" && (
                 <div className="space-y-3">
-                    <p className="text-sm text-zinc-400">
-                        Privát kívánságok, beérkezett ajánlatok és vásárlás. A felvétel 30 napig csak
-                        az admin biztonsági mentésében marad, nem kerül nyilvános oldalra.
-                    </p>
+                    <p className="text-sm text-zinc-400">{t("profile.privateLead")}</p>
                     {privateRows.length === 0 && (
-                        <p className="text-zinc-400">Még nincs privát kívánságod. A Kívánságfalon hozhatsz létre egyet.</p>
+                        <p className="text-zinc-400">{t("profile.privateEmpty")}</p>
                     )}
                     {privateRows.map((row) => (
                         <Link
@@ -479,10 +503,17 @@ export default function ProfilePage() {
                             <div>
                                 <p className="font-semibold">{row.topic}</p>
                                 <p className="text-sm text-zinc-400">
-                                    {row.status === "open" ? "Nyitott" : row.status} · {row.offers?.length || row.offerCount || 0} ajánlat
+                                    {row.status === "open"
+                                        ? t("profile.privateOpen")
+                                        : row.status === "awarded"
+                                          ? t("profile.privateAwarded")
+                                          : row.status === "paid"
+                                            ? t("tickets.paid")
+                                            : row.status}{" "}
+                                    · {fill(t("profile.privateOffers"), { n: row.offers?.length || row.offerCount || 0 })}
                                 </p>
                             </div>
-                            <span className="text-sm text-accent">Részletek</span>
+                            <span className="text-sm text-accent">{t("profile.privateDetails")}</span>
                         </Link>
                     ))}
                 </div>
@@ -490,7 +521,7 @@ export default function ProfilePage() {
 
             {tab === "favorites" && (
                 <div className="flex flex-wrap gap-4">
-                    {favs.length === 0 && <p className="text-zinc-400">Még nincs kedvenced. Nyomj szívet egy kártyán.</p>}
+                    {favs.length === 0 && <p className="text-zinc-400">{t("profile.favEmpty")}</p>}
                     {favs.map((f: LibraryCard) => (
                         <EventCard key={f.id} item={{ id: f.id, title: f.title, image: f.image, startTime: f.startTime }} />
                     ))}
@@ -499,7 +530,7 @@ export default function ProfilePage() {
 
             {tab === "watched" && (
                 <div className="flex flex-wrap gap-4">
-                    {watched.length === 0 && <p className="text-zinc-400">Még nem rögzítettünk megtekintést.</p>}
+                    {watched.length === 0 && <p className="text-zinc-400">{t("profile.watchedEmpty")}</p>}
                     {watched.map((f) => (
                         <EventCard key={f.id} item={{ id: f.id, title: f.title, image: f.image, startTime: f.startTime }} />
                     ))}

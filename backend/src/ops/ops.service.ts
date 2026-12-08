@@ -238,7 +238,10 @@ export class OpsService implements OnModuleInit, OnModuleDestroy {
         try {
             const ac = new AbortController();
             const timer = setTimeout(() => ac.abort(), 2500);
-            const res = await fetch(`${base}/`, { method: "GET", signal: ac.signal });
+            const { tracked } = await import("./hang-log");
+            const res = await tracked("livekit", "ellenorzes", () =>
+                fetch(`${base}/`, { method: "GET", signal: ac.signal }),
+            );
             clearTimeout(timer);
             const latencyMs = Date.now() - started;
             if (res.ok || (res.status >= 200 && res.status < 500)) {

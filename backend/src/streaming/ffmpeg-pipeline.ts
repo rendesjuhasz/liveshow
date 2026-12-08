@@ -2,7 +2,7 @@ import {
     Injectable,
     NotFoundException,
 } from "@nestjs/common";
-import { execFile } from "child_process";
+import { execFile, type ExecFileOptions } from "child_process";
 import { promisify } from "util";
 import { posterSeekSeconds } from "./show-poster";
 import { promises as fsp } from "fs";
@@ -16,8 +16,13 @@ import {
     getRecordingPublicPath,
 } from "./hls-paths";
 import { fileSize, fileStat, pathExists } from "./fs-async";
+import { trackCall } from "../ops/hang-log";
 
-const execFileAsync = promisify(execFile);
+const execFileBare = promisify(execFile);
+function execFileAsync(cmd: string, args: string[], opts: ExecFileOptions) {
+    const end = trackCall(cmd, cmd);
+    return execFileBare(cmd, args, opts).finally(() => end());
+}
 const ARCHIVE_TIMEOUT_MS = 30 * 60_000;
 const ARCHIVE_MAX_BUFFER = 32 * 1024 * 1024;
 const PROBE_TIMEOUT_MS = 10_000;

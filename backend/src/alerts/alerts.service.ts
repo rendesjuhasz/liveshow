@@ -279,20 +279,26 @@ export class AlertsService implements OnModuleInit, OnModuleDestroy {
         }
         const hook = pref?.discordWebhook || process.env.ALERT_DISCORD_WEBHOOK || "";
         if (hook) {
-            await fetch(hook, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ content: `**${row.title}**\n${row.message}\n_${row.recommendation}_` }),
-            }).catch(() => undefined);
+            const { tracked } = await import("../ops/hang-log");
+            await tracked("ertesites", "discord", () =>
+                fetch(hook, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ content: `**${row.title}**\n${row.message}\n_${row.recommendation}_` }),
+                }),
+            ).catch(() => undefined);
         }
         const chat = pref?.telegramChatId || process.env.ALERT_TELEGRAM_CHAT_ID || "";
         const token = process.env.ALERT_TELEGRAM_BOT_TOKEN || "";
         if (chat && token) {
-            await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ chat_id: chat, text: `${row.title}\n${row.message}\n${row.recommendation}` }),
-            }).catch(() => undefined);
+            const { tracked } = await import("../ops/hang-log");
+            await tracked("ertesites", "telegram", () =>
+                fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ chat_id: chat, text: `${row.title}\n${row.message}\n${row.recommendation}` }),
+                }),
+            ).catch(() => undefined);
         }
     }
 

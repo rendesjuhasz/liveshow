@@ -2,7 +2,9 @@ import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import { config as loadEnv } from "dotenv";
+import type { NextFunction, Request, Response } from "express";
 import { join } from "path";
+import { startHangWatch, trackCall } from "./ops/hang-log";
 
 loadEnv({ path: join(__dirname, "..", ".env") });
 import helmet from "helmet";
@@ -20,6 +22,15 @@ async function bootstrap() {
     if (trustProxyEnabled()) {
         app.set("trust proxy", 1);
     }
+
+    app.use((req: Request, res: Response, next: NextFunction) => {
+        const pathOnly = String(req.originalUrl || req.url || "/").split("?")[0].slice(0, 100);
+        const end = trackCall("http", `${req.method || "GET"} ${pathOnly}`);
+        res.on("finish", end);
+        res.on("close", end);
+        next();
+    });
+    startHangWatch();
 
     app.use(
         helmet({

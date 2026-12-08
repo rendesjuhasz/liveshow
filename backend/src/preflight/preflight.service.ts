@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, OnModuleInit } from "@nestjs/common";
-import { execFile } from "child_process";
+import { execFile, type ExecFileOptions } from "child_process";
 import { promisify } from "util";
+import { trackCall } from "../ops/hang-log";
 import { unlinkSync, writeFileSync, existsSync, mkdirSync } from "fs";
 import { join } from "path";
 import { randomUUID } from "crypto";
@@ -11,7 +12,11 @@ import { gradePreflight, type PreflightMetrics } from "./preflight-grade";
 import { PreflightSaveDto } from "../dto/bodies";
 import type { Prisma } from "@prisma/client";
 
-const execFileAsync = promisify(execFile);
+const execFileBare = promisify(execFile);
+function execFileAsync(cmd: string, args: string[], opts: ExecFileOptions) {
+    const end = trackCall(cmd, "preflight");
+    return execFileBare(cmd, args, opts).finally(() => end());
+}
 const TMP = join(process.cwd(), "uploads", "preflight-tmp");
 
 @Injectable()

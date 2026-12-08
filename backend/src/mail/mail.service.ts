@@ -415,13 +415,16 @@ export class MailService implements OnModuleInit, OnModuleDestroy {
                 secure: process.env.SMTP_SECURE === "true",
                 auth: { user, pass },
             });
-            await transporter.sendMail({
-                from: process.env.MAIL_FROM || user,
-                to,
-                subject,
-                text,
-                html,
-            });
+            const { tracked } = await import("../ops/hang-log");
+            await tracked("smtp", "levelkuldes", () =>
+                transporter.sendMail({
+                    from: process.env.MAIL_FROM || user,
+                    to,
+                    subject,
+                    text,
+                    html,
+                }),
+            );
             return { ok: true, attempted: true as const };
         } catch (err: any) {
             this.logger.warn(`SMTP sikertelen: ${err?.message || err}`);

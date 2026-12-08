@@ -1,3 +1,5 @@
+import { tracked } from "../ops/hang-log";
+
 const TEST_API = "https://api.test.barion.com";
 const PROD_API = "https://api.barion.com";
 
@@ -35,11 +37,11 @@ export type BarionStateResult = {
 };
 
 export async function barionStartPayment(body: Record<string, unknown>) {
-    const response = await fetch(`${barionApiBase()}/v2/Payment/Start`, {
+    const response = await tracked("payment", "barion-inditas", () => fetch(`${barionApiBase()}/v2/Payment/Start`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
-    });
+    }));
     const data = (await response.json().catch(() => ({}))) as BarionStartResult;
     if (!response.ok || !data?.GatewayUrl || !data?.PaymentId) {
         const detail =
@@ -55,7 +57,7 @@ export async function barionGetPaymentState(paymentId: string) {
     const url = new URL(`${barionApiBase()}/v2/Payment/GetPaymentState`);
     url.searchParams.set("POSKey", String(posKey || ""));
     url.searchParams.set("PaymentId", paymentId);
-    const response = await fetch(url);
+    const response = await tracked("payment", "barion-allapot", () => fetch(url));
     const data = (await response.json().catch(() => ({}))) as BarionStateResult;
     if (!response.ok) {
         const detail =
@@ -78,7 +80,7 @@ export async function barionRefundPayment(opts: {
     if (!tx?.TransactionId) {
         throw new Error("A Barion fizetéshez nincs visszautalható tranzakció.");
     }
-    const response = await fetch(`${barionApiBase()}/v2/Payment/Refund`, {
+    const response = await tracked("payment", "barion-visszautalas", () => fetch(`${barionApiBase()}/v2/Payment/Refund`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -93,7 +95,7 @@ export async function barionRefundPayment(opts: {
                 },
             ],
         }),
-    });
+    }));
     const data = (await response.json().catch(() => ({}))) as {
         Errors?: { Description?: string; Title?: string }[];
     };

@@ -1,4 +1,5 @@
 import { createSign, createPrivateKey, randomUUID } from "crypto";
+import { tracked } from "../ops/hang-log";
 import { publicFrontendUrl } from "./public-url";
 import type { OAuthProvider } from "./oauth-link";
 
@@ -102,11 +103,18 @@ type TokenJson = {
 };
 
 async function postForm(url: string, body: Record<string, string>) {
-    const res = await fetch(url, {
+    const host = (() => {
+        try {
+            return new URL(url).host;
+        } catch {
+            return "oauth";
+        }
+    })();
+    const res = await tracked("login", host, () => fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
         body: new URLSearchParams(body).toString(),
-    });
+    }));
     const json = (await res.json().catch(() => ({}))) as TokenJson;
     if (!res.ok || json.error) {
         throw new Error(String(json.error_description || json.error || "token_exchange_failed"));
@@ -151,9 +159,11 @@ export async function fetchOAuthProfile(
             redirect_uri: redirectUri,
             grant_type: "authorization_code",
         });
-        const res = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
-            headers: { Authorization: `Bearer ${token.access_token}` },
-        });
+        const res = await tracked("login", "google-profil", () =>
+            fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+                headers: { Authorization: `Bearer ${token.access_token}` },
+            }),
+        );
         const info = (await res.json().catch(() => ({}))) as Record<string, unknown>;
         const email = String(info.email || "").trim().toLowerCase() || null;
         return {
@@ -178,9 +188,11 @@ export async function fetchOAuthProfile(
                 scope: "openid email profile User.Read",
             },
         );
-        const res = await fetch("https://graph.microsoft.com/oidc/userinfo", {
-            headers: { Authorization: `Bearer ${token.access_token}` },
-        });
+        const res = await tracked("login", "microsoft-profil", () =>
+            fetch("https://graph.microsoft.com/oidc/userinfo", {
+                headers: { Authorization: `Bearer ${token.access_token}` },
+            }),
+        );
         const info = (await res.json().catch(() => ({}))) as Record<string, unknown>;
         const claims = decodeJwtPayload(String(token.id_token || ""));
         const email = String(info.email || claims.email || "")

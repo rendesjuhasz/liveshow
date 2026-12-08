@@ -13,7 +13,8 @@ export async function generateMarketingKitJson(ctx: StreamMarketingContext): Pro
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), 90_000);
     try {
-        const res = await fetch("https://api.openai.com/v1/chat/completions", {
+        const { tracked } = await import("../ops/hang-log");
+        const res = await tracked("openai", "marketing", () => fetch("https://api.openai.com/v1/chat/completions", {
             method: "POST",
             signal: ac.signal,
             headers: {
@@ -29,7 +30,7 @@ export async function generateMarketingKitJson(ctx: StreamMarketingContext): Pro
                     { role: "user", content: buildMarketingUserPrompt(ctx) },
                 ],
             }),
-        });
+        }));
         const data = (await res.json().catch(() => ({}))) as {
             error?: { message?: string };
             choices?: { message?: { content?: string } }[];

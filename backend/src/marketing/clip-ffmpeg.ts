@@ -1,5 +1,6 @@
-import { execFile } from "child_process";
+import { execFile, type ExecFileOptions } from "child_process";
 import { promisify } from "util";
+import { trackCall } from "../ops/hang-log";
 import * as fs from "fs";
 import * as path from "path";
 import {
@@ -10,7 +11,11 @@ import {
     sanitizeStreamId,
 } from "../streaming/hls-paths";
 
-const execFileAsync = promisify(execFile);
+const execFileBare = promisify(execFile);
+function execFileAsync(cmd: string, args: string[], opts: ExecFileOptions) {
+    const end = trackCall(cmd, "klip");
+    return execFileBare(cmd, args, opts).finally(() => end());
+}
 
 function clipsDir(streamId: string) {
     const dir = path.join(ensureStreamOutputDir(streamId), "clips");

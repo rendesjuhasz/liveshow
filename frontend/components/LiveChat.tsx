@@ -67,7 +67,7 @@ function LiveChat({ showId, live }: { showId: string; live: boolean }) {
             return;
         }
         if (user?.emailVerified === false) {
-            setError(t("talk.verify"));
+            setError(t("chat.verify"));
             return;
         }
         setBusy(true);

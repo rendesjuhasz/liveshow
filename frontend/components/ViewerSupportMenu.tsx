@@ -14,11 +14,13 @@ const BTN =
     "flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/25 bg-black text-white shadow-[0_8px_24px_rgba(0,0,0,0.55)] active:scale-95";
 
 const PRESETS = [1, 5, 10, 20];
+const MAX_TICKETS = 20;
 
 export default function ViewerSupportMenu({ showId }: { showId: string }) {
     const { t } = useT();
     const { user, status } = useAuth();
     const titleId = useId();
+    const hintId = useId();
     const dialogRef = useRef<HTMLDialogElement>(null);
     const [open, setOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
@@ -27,9 +29,12 @@ export default function ViewerSupportMenu({ showId }: { showId: string }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [ok, setOk] = useState("");
+    const [balanceLoaded, setBalanceLoaded] = useState(false);
 
     const authed = status === "authenticated" && Boolean(user);
-    const max = Math.min(20, Math.max(1, balance || 20));
+    const noTickets = balanceLoaded && balance < 1;
+    const notEnough = balanceLoaded && balance > 0 && tickets > balance;
+    const ticketHint = noTickets ? t("support.needTicket") : notEnough ? t("support.notEnough") : "";
 
     useEffect(() => {
         setMounted(true);
@@ -44,13 +49,24 @@ export default function ViewerSupportMenu({ showId }: { showId: string }) {
 
     useEffect(() => {
         if (!open || !authed) return;
+        let cancelled = false;
+        setBalanceLoaded(false);
         apiFetch(`/tickets/balance?showId=${encodeURIComponent(showId)}`)
             .then((wallet) => {
+                if (cancelled) return;
                 const usable = Number(wallet?.usableOnShow ?? wallet?.balance) || 0;
                 setBalance(usable);
-                setTickets((n) => Math.min(Math.max(1, n), Math.max(1, usable || 1)));
+                setTickets((n) => Math.min(MAX_TICKETS, Math.max(1, n)));
             })
-            .catch(() => setBalance(0));
+            .catch(() => {
+                if (!cancelled) setBalance(0);
+            })
+            .finally(() => {
+                if (!cancelled) setBalanceLoaded(true);
+            });
+        return () => {
+            cancelled = true;
+        };
     }, [open, authed, showId]);
 
     async function send() {
@@ -148,7 +164,7 @@ export default function ViewerSupportMenu({ showId }: { showId: string }) {
                                           type="button"
                                           className={BTN}
                                           aria-label="+"
-                                          onClick={() => setTickets((n) => Math.min(max, n + 1))}
+                                          onClick={() => setTickets((n) => Math.min(MAX_TICKETS, n + 1))}
                                       >
                                           <Plus className="size-5" />
                                       </button>
@@ -158,8 +174,7 @@ export default function ViewerSupportMenu({ showId }: { showId: string }) {
                                           <button
                                               key={n}
                                               type="button"
-                                              disabled={balance > 0 && n > balance}
-                                              onClick={() => setTickets(Math.min(n, max))}
+                                              onClick={() => setTickets(n)}
                                               className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
                                                   tickets === n ? "bg-accent text-black" : "bg-black text-white"
                                               }`}
@@ -168,9 +183,15 @@ export default function ViewerSupportMenu({ showId }: { showId: string }) {
                                           </button>
                                       ))}
                                   </div>
+                                  {ticketHint ? (
+                                      <p id={hintId} className="text-sm font-medium text-amber-200">
+                                          {ticketHint}
+                                      </p>
+                                  ) : null}
                                   <button
                                       type="button"
-                                      disabled={busy || balance < 1}
+                                      disabled={busy || !balanceLoaded || balance < tickets}
+                                      aria-describedby={ticketHint ? hintId : undefined}
                                       onClick={() => void send()}
                                       className="rounded-xl bg-primary px-3 py-2 font-semibold text-[#0b1220] disabled:opacity-50"
                                   >

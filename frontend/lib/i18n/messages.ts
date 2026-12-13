@@ -486,6 +486,22 @@ export const MESSAGES: Record<string, Record<Locale, string>> = {
     "support.placeholderSupport": row("Opcionális üzenet a támogatáshoz", "Optional message with support", "Optionale Nachricht", "Messaggio opzionale", "Mensaje opcional", "Message optionnel"),
     "support.send": row("Küldés", "Send", "Senden", "Invia", "Enviar", "Envoyer"),
     "support.sendTicket": row("{n} jegy küldése", "Send {n} tickets", "{n} Tickets senden", "Invia {n} biglietti", "Enviar {n} tickets", "Envoyer {n} tickets"),
+    "support.needTicket": row(
+        "A támogatáshoz jegy kell. Válassz csomagot lent.",
+        "You need a ticket to send support. Choose a pack below.",
+        "Für die Unterstützung brauchst du ein Ticket. Wähle unten ein Paket.",
+        "Per il supporto serve un biglietto. Scegli un pacchetto qui sotto.",
+        "Para apoyar necesitas un ticket. Elige un paquete abajo.",
+        "Pour soutenir, il faut un ticket. Choisis un pack ci-dessous.",
+    ),
+    "support.notEnough": row(
+        "Nincs elég jegyed, vegyél még.",
+        "You don't have enough tickets. Buy more.",
+        "Du hast nicht genug Tickets. Kauf mehr.",
+        "Non hai abbastanza biglietti. Comprane altri.",
+        "No tienes suficientes tickets. Compra más.",
+        "Tu n'as pas assez de tickets. Achète-en d'autres.",
+    ),
     "chat.title": row("Élő chat", "Live chat", "Live-Chat", "Chat live", "Chat en vivo", "Chat en direct"),
     "chat.intro": row(
         "Szűrt, rövid üzenetek. Link, telefonszám és külső chat nem mehet ki. Tiltott szó azonnal elutasítva. Ingyenes, jegyet nem von le.",

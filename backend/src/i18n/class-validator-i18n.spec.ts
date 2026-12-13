@@ -16,4 +16,10 @@ describe("localizeClassValidatorMessage", () => {
     it("leaves unknown English text unchanged", () => {
         expect(localizeClassValidatorMessage("something custom", "hu")).toBe("something custom");
     });
+
+    it("translates an integer-number failure", () => {
+        expect(localizeClassValidatorMessage("tickets must be an integer number", "hu")).toBe(
+            "Érvénytelen szám.",
+        );
+    });
 });

@@ -14,6 +14,7 @@ export function localizeClassValidatorMessage(message: string, locale: string) {
     if (/^.+ should not be empty$/i.test(text)) return translate("validate.required", locale);
     if (/^.+ must be an email$/i.test(text)) return translate("validate.email", locale);
     if (/^.+ must be a string$/i.test(text)) return translate("validate.string", locale);
+    if (/^.+ must be an integer number$/i.test(text)) return translate("validate.number", locale);
     if (/^.+ must be a (number|integer)$/i.test(text)) return translate("validate.number", locale);
     if (/^property .+ should not exist$/i.test(text)) return translate("validate.unknownField", locale);
     return text;

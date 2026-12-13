@@ -554,7 +554,7 @@ export class QuestionsService implements OnModuleInit {
 
         const k = String(kind || "").trim().toLowerCase();
         if (!["opinion", "feedback", "thanks", "support"].includes(k)) {
-            throw new BadRequestException("Érvénytelen visszajelzés típus.");
+            throw new BadRequestException("support.kindInvalid");
         }
         const body = sanitizeUserText(text, 800);
         if (k !== "support" && body.length < 4) {

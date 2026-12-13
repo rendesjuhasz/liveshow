@@ -422,7 +422,12 @@ export class QuestionCreateDto {
 export class SupportDto {
     @IsOptional() @IsString() @MaxLength(40) kind?: string;
     @IsOptional() @IsString() @MaxLength(2000) text?: string;
-    @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(20) tickets?: number;
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt({ message: "validate.number" })
+    @Min(1, { message: "support.ticketsMin" })
+    @Max(20, { message: "support.ticketsMax" })
+    tickets?: number;
 }
 
 export class BannedWordDto {

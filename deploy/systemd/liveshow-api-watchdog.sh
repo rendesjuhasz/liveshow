@@ -8,7 +8,6 @@ LOG_TAG="liveshow-api-watchdog"
 MAX_FAILS=3
 MAX_RESTARTS=5
 WINDOW_SEC=600
-UNIT="liveshow-api.service"
 
 mkdir -p "$STATE_DIR"
 fails=0
@@ -20,6 +19,47 @@ fi
 log() {
     logger -t "$LOG_TAG" -- "$*"
     echo "$LOG_TAG: $*"
+}
+
+port_pid() {
+    ss -lntp 2>/dev/null | sed -n 's/.*:3200 .*pid=\([0-9][0-9]*\).*/\1/p' | head -n 1
+}
+
+append_gdb() {
+    local pid="$1" file="$2"
+    {
+        echo "gdb:"
+        if [[ -z "${pid:-}" || ! -d "/proc/$pid" ]]; then
+            echo "skipped pid=missing"
+        elif ! command -v gdb >/dev/null 2>&1; then
+            echo "skipped gdb=missing"
+        else
+            timeout 25 gdb -p "$pid" -batch -ex "set pagination off" -ex "thread apply all bt" || echo "gdb_exit=$?"
+        fi
+    } >> "$file" 2>&1
+}
+
+# A 3200-as porton hallgató folyamatot állítjuk le, nem a systemd egységet.
+stop_listener() {
+    local pid="$1"
+    if [[ -n "${pid:-}" && -d "/proc/$pid" ]]; then
+        log "killing listener pid=$pid on port 3200"
+        kill -9 "$pid" 2>/dev/null || true
+    fi
+    if command -v fuser >/dev/null 2>&1; then
+        fuser -k -9 3200/tcp >/dev/null 2>&1 || true
+    fi
+    sleep 1
+}
+
+# Az API-t a PM2 futtatja. A systemd egység második példányt indítana.
+start_listener() {
+    if command -v pm2 >/dev/null 2>&1 && timeout 8 pm2 describe liveshow-api >/dev/null 2>&1; then
+        timeout 20 pm2 restart liveshow-api --update-env >/dev/null 2>&1 || log "pm2 restart failed"
+        log "restart issued via pm2 for the process on port 3200"
+        return
+    fi
+    log "restart skipped: pm2 has no liveshow-api, and the systemd unit stays disabled"
 }
 
 snapshot() {
@@ -69,6 +109,7 @@ save_evidence() {
             echo "pid=missing"
         fi
     } > "$file" 2>&1
+    append_gdb "${pid:-}" "$file"
     ls -1t "$dir"/freeze-*.txt 2>/dev/null | tail -n +21 | while read -r old; do
         rm -f "$old"
     done
@@ -107,23 +148,16 @@ if [[ -f "$RESTART_FILE" ]]; then
 fi
 
 if (( count >= MAX_RESTARTS )); then
-    log "restart cap hit: $count in last ${WINDOW_SEC}s; killing the silent API so it does not stay dead"
+    log "restart cap hit: $count in last ${WINDOW_SEC}s; killing the process listening on 3200"
     save_evidence
-    systemctl kill -s SIGKILL "$UNIT" || true
-    sleep 1
-    systemctl start "$UNIT" || true
-    log "forced start issued for $UNIT"
+    stop_listener "$(port_pid)"
+    start_listener
     exit 0
 fi
 
-if ! systemctl is-enabled --quiet "$UNIT" 2>/dev/null; then
-    log "restart skipped: $UNIT is not enabled"
-    exit 0
-fi
-
-log "restarting $UNIT after $fails consecutive health failures"
-    save_evidence
-    echo 0 > "$FAIL_FILE"
+log "restarting the process on port 3200 after $fails consecutive health failures"
+save_evidence
+echo 0 > "$FAIL_FILE"
 printf '%s%s\n' "$kept" "$now_ts" > "$RESTART_FILE"
-systemctl restart "$UNIT"
-log "restart issued for $UNIT"
+stop_listener "$(port_pid)"
+start_listener

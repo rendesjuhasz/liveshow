@@ -1,0 +1,6 @@
+[Unit]
+Description=Start the LiveShow API health timer if it is stopped
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl start liveshow-api-watchdog.timer

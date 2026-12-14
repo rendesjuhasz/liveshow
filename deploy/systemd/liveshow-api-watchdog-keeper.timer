@@ -1,0 +1,11 @@
+[Unit]
+Description=Keep the LiveShow API health timer running
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Unit=liveshow-api-watchdog-keeper.service
+
+[Install]
+WantedBy=timers.target

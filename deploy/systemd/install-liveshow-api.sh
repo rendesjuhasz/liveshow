@@ -16,11 +16,14 @@ install -d /var/lib/liveshow
 install -m 644 "$UNIT_DIR/liveshow-api.service" /etc/systemd/system/liveshow-api.service
 install -m 644 "$UNIT_DIR/liveshow-api-watchdog.service" /etc/systemd/system/liveshow-api-watchdog.service
 install -m 644 "$UNIT_DIR/liveshow-api-watchdog.timer" /etc/systemd/system/liveshow-api-watchdog.timer
+install -m 644 "$UNIT_DIR/liveshow-api-watchdog-keeper.service" /etc/systemd/system/liveshow-api-watchdog-keeper.service
+install -m 644 "$UNIT_DIR/liveshow-api-watchdog-keeper.timer" /etc/systemd/system/liveshow-api-watchdog-keeper.timer
 
 # Az API-t a PM2 futtatja. A systemd egység csak második példányt indítana a 3200-as porton.
 systemctl daemon-reload
 systemctl disable --now liveshow-api.service || true
 systemctl enable --now liveshow-api-watchdog.timer
+systemctl enable --now liveshow-api-watchdog-keeper.timer
 sleep 2
 curl -sS --max-time 8 http://127.0.0.1:3200/health || true
 echo

@@ -52,14 +52,28 @@ stop_listener() {
     sleep 1
 }
 
-# Az API-t a PM2 futtatja. A systemd egység második példányt indítana.
+pm2_unit() {
+    systemctl list-unit-files --type=service --no-legend 2>/dev/null | awk '/^pm2-.*\.service / {print $1; exit}'
+}
+
+# Az API-t a PM2 futtatja. Ha a PM2 parancs nem hoz vissza hallgatót, a PM2 szolgáltatást indítjuk újra.
 start_listener() {
-    if command -v pm2 >/dev/null 2>&1 && timeout 8 pm2 describe liveshow-api >/dev/null 2>&1; then
-        timeout 20 pm2 restart liveshow-api --update-env >/dev/null 2>&1 || log "pm2 restart failed"
-        log "restart issued via pm2 for the process on port 3200"
+    if command -v pm2 >/dev/null 2>&1; then
+        timeout 20 pm2 restart liveshow-api --update-env >/dev/null 2>&1 || log "pm2 restart command failed"
+        sleep 2
+        if [[ -n "$(port_pid)" ]]; then
+            log "restart issued via pm2 for the process on port 3200"
+            return
+        fi
+    fi
+    local unit
+    unit=$(pm2_unit)
+    if [[ -n "${unit:-}" ]]; then
+        log "port 3200 still closed; restarting $unit"
+        systemctl restart "$unit" || log "pm2 service restart failed"
         return
     fi
-    log "restart skipped: pm2 has no liveshow-api, and the systemd unit stays disabled"
+    log "restart failed: port 3200 is closed and no pm2 service was found"
 }
 
 snapshot() {
